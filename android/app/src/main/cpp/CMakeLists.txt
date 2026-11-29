@@ -17,6 +17,7 @@ target_compile_features(btdvr PRIVATE cxx_std_17)
 target_compile_definitions(btdvr PRIVATE
     XR_USE_PLATFORM_ANDROID
     XR_USE_GRAPHICS_API_OPENGL_ES
+    XR_EXTENSION_PROTOTYPES
 )
 target_link_libraries(btdvr
     android_native_app_glue
