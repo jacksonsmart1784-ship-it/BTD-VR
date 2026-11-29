@@ -345,8 +345,8 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
  };
  // Full-scale island floor: no floating tabletop or visible toy-board edge.
  const bool desert=selectedMap_==1;
- mapBox(0,-1.30f,-7.8f,13.0f,.12f,13.0f,desert?.62f:.20f,desert?.43f:.48f,desert?.20f:.20f);
- mapBox(0,-1.47f,-7.8f,15.0f,.08f,15.0f,desert?.34f:.12f,desert?.23f:.29f,desert?.12f:.10f);
+ mapBox(0,-1.13f,-7.8f,13.0f,.16f,13.0f,desert?.62f:.20f,desert?.43f:.48f,desert?.20f:.20f);
+ mapBox(0,-1.30f,-7.8f,15.0f,.10f,15.0f,desert?.34f:.12f,desert?.23f:.29f,desert?.12f:.10f);
  const float road[11][5]={
   {-2.9f,-.91f,-5.7f,1.25f,.32f},{-1.35f,-.91f,-4.55f,.32f,.9f},
   {-.15f,-.91f,-3.55f,.95f,.32f},{.95f,-.91f,-4.55f,.32f,.9f},
