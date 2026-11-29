@@ -453,8 +453,8 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
    int seg=static_cast<int>(q);float blend=q-float(seg);
    float x=kRoute[seg][0]+(kRoute[seg+1][0]-kRoute[seg][0])*blend;
    float z=kRoute[seg][1]+(kRoute[seg+1][1]-kRoute[seg][1])*blend;
-   const float* color=bloonColors[i%4];mapBall(x,-.54f,z,.16f,.20f,.16f,color[0],color[1],color[2]);
-   mapTube(x,-.76f,z,.024f,.08f,.024f,.78f,.78f,.80f);
+   const float* color=bloonColors[i%4];mapBall(x,.55f,z,.28f,.28f,.28f,color[0],color[1],color[2]);
+   mapTube(x,.30f,z,.018f,.12f,.018f,.78f,.78f,.80f);
   }
  }else{
   for(const auto& b:bloons_){
@@ -518,34 +518,50 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
   if(waveSpawned_>=waveTotal_&&bloons_.empty()&&!gameOver_)
    drawText("WAVE CLEARED",0,.68f,-2.265f,.026f,.5f,1,.5f);
  }
- // Visible low-poly hands follow the Quest controller grip poses.
- for(int hand=0;hand<2;hand++)if(handGripActive_[hand]){
-  const XrPosef& hp=handGripPoses_[hand];
-  auto offset=[&](float x,float y,float z){
-   XrVector3f v0=rotateByQuaternion(hp.orientation,{x,y,z});
-   return XrVector3f{hp.position.x+v0.x,hp.position.y+v0.y,hp.position.z+v0.z};
-  };
-  ball(hp.position.x,hp.position.y,hp.position.z,.075f,.045f,.095f,.78f,.53f,.36f);
-  XrVector3f cuff=offset(0,0,.075f);ball(cuff.x,cuff.y,cuff.z,.075f,.045f,.045f,.12f,.28f,.62f);
-  for(int finger=0;finger<4;finger++){
-   float fx=(float(finger)-1.5f)*.034f;
-   XrVector3f a0=offset(fx,.018f,-.065f),a1=offset(fx,.020f,-.125f);
-   ball(a0.x,a0.y,a0.z,.019f,.019f,.040f,.86f,.64f,.46f);
-   ball(a1.x,a1.y,a1.z,.016f,.016f,.034f,.86f,.64f,.46f);
-  }
-  XrVector3f thumb=offset(hand==0?-.085f:.085f,-.005f,-.005f);
-  ball(thumb.x,thumb.y,thumb.z,.024f,.024f,.055f,.86f,.64f,.46f);
+ // Website-style world status board, visible in the arena.
+ if(menuPage_==MenuPage::Playing){
+  box(0,.82f,-5.25f,1.65f,.36f,.035f,.045f,.11f,.19f);
+  box(0,1.00f,-5.22f,1.48f,.018f,.018f,.20f,.72f,.91f);
+  drawText("BTD VR",0,.97f,-5.205f,.023f,1.0f,.84f,.30f);
+  drawText(("CASH "+std::to_string(cash_)+"  LIVES "+std::to_string(lives_)+"  WAVE "+std::to_string(wave_)).c_str(),
+           0,.82f,-5.205f,.0082f,1,1,1);
+  drawText(gameOver_?"GAME OVER - RESET":"AIM BUILD START WAVE",0,.68f,-5.205f,.0080f,
+           gameOver_?1.0f:.62f,gameOver_?.35f:1.0f,gameOver_?.30f:.78f);
  }
- // Wrist-mounted status panel: it follows the left controller grip location.
+ // Left-wrist menu: BUILD MONKEY, START WAVE, RESET GAME.
+ // The panel follows the left grip pose; no hand meshes are drawn.
  if(menuPage_==MenuPage::Playing&&handGripActive_[0]){
   const XrPosef& wrist=handGripPoses_[0];
-  XrVector3f hudPos=rotateByQuaternion(wrist.orientation,{0,.17f,-.16f});
-  float hx=wrist.position.x+hudPos.x,hy=wrist.position.y+hudPos.y,hz=wrist.position.z+hudPos.z;
-  box(hx,hy,hz,.49f,.30f,.035f,.025f,.055f,.12f);
-  drawText(("CASH "+std::to_string(cash_)).c_str(),hx,hy+.145f,hz-.04f,.016f,.98f,.84f,.30f);
-  drawText(("LIVES "+std::to_string(lives_)).c_str(),hx,hy+.065f,hz-.04f,.016f,.45f,1,.52f);
-  drawText(("WAVE "+std::to_string(wave_)).c_str(),hx,hy-.015f,hz-.04f,.016f,.55f,.78f,1);
-  drawText("DART MONKEYS 3",hx,hy-.095f,hz-.04f,.014f,.96f,.77f,.55f);
+  auto wristPoint=[&](float x,float y,float z){
+   XrVector3f v0=rotateByQuaternion(wrist.orientation,{x,y,z});
+   return XrVector3f{wrist.position.x+v0.x,wrist.position.y+v0.y,wrist.position.z+v0.z};
+  };
+  XrVector3f panel=wristPoint(.12f,.07f,-.23f);
+  box(panel.x,panel.y,panel.z,.40f,.48f,.03f,.075f,.13f,.21f);
+  XrVector3f stat=wristPoint(.12f,.28f,-.175f);
+  box(stat.x,stat.y,stat.z,.35f,.13f,.012f,.055f,.13f,.22f);
+  XrVector3f cashText=wristPoint(.12f,.305f,-.165f);
+  XrVector3f liveText=wristPoint(.12f,.255f,-.165f);
+  drawText(("CASH $"+std::to_string(cash_)).c_str(),cashText.x,cashText.y,cashText.z,.0040f,.98f,.84f,.30f);
+  drawText(("LIVES "+std::to_string(lives_)+" WAVE "+std::to_string(wave_)).c_str(),
+           liveText.x,liveText.y,liveText.z,.0030f,.55f,1,.60f);
+  const float rows[3]={.17f,.03f,-.10f};
+  const char* labels[3]={placingMonkey_?"AIM AT GRASS":"BUILD MONKEY","START WAVE","RESET GAME"};
+  const float colors[3][3]={{.16f,.40f,.78f},{.10f,.52f,.30f},{.70f,.25f,.23f}};
+  for(int i=0;i<3;i++){
+   XrVector3f pos=wristPoint(.12f,rows[i],-.185f);
+   bool hot=hoveredWristButton_==i;
+   box(pos.x,pos.y,pos.z,.34f,.09f,.024f,
+       hot?.95f:(i==0?colors[0][0]:colors[i][0]),
+       hot?.78f:(i==0?colors[0][1]:colors[i][1]),
+       hot?.25f:(i==0?colors[0][2]:colors[i][2]));
+   XrVector3f label=wristPoint(.12f,rows[i],-.168f);
+   drawText(labels[i],label.x,label.y,label.z,.0040f,1,1,1);
+  }
+  if(placingMonkey_){
+   XrVector3f note=wristPoint(.12f,-.17f,-.18f);
+   drawText("POINT TO GROUND",note.x,note.y,note.z,.0035f,.65f,.90f,1);
+  }
  }
  glBindFramebuffer(GL_FRAMEBUFFER,0);
  XrSwapchainImageReleaseInfo re{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};xrReleaseSwapchainImage(swapchains_[eye],&re);
