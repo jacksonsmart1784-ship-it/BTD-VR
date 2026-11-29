@@ -1,6 +1,7 @@
 #include "renderer.h"
 #include <android/log.h>
 #include <atomic>
+#include <chrono>
 #include <thread>
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR,"BTD-VR",__VA_ARGS__)
 static void onAppCmd(android_app* app, int32_t cmd) {
