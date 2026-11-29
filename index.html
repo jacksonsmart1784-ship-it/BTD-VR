@@ -9,7 +9,7 @@ button{background:#ffcf4a;color:#17202b;border:0;border-radius:12px;padding:12px
 button.secondary{background:#d8e5f3}button:disabled{opacity:.5}
 #msg{position:absolute;top:60px;left:50%;transform:translateX(-50%);background:#132238dd;padding:7px 12px;border-radius:12px;font-size:13px;pointer-events:none}
 #buildTag{position:fixed;left:7px;bottom:5px;z-index:20;color:#d9e7f7;background:#09121ccc;border:1px solid #ffffff35;border-radius:6px;padding:4px 7px;font:700 10px monospace;letter-spacing:.6px;pointer-events:none}\n</style></head><body>
-<div id="buildTag">BUILD 007</div><div id="top"><span id="cash">Cash: $650</span><span id="lives">Lives: 100</span><span id="wave">Wave: 0</span></div>
+<div id="buildTag">BUILD 008</div><div id="top"><span id="cash">Cash: $650</span><span id="lives">Lives: 100</span><span id="wave">Wave: 0</span></div>
 <canvas id="game"></canvas><div id="msg">Tap Tower, then tap the grass to place it.</div>
 <div id="bar"><button id="tower">🏹 Tower ($150)</button><button id="waveBtn">▶ Start Wave</button><button id="reset" class="secondary">↻ Reset</button></div>
 <script>
@@ -61,7 +61,6 @@ window.addEventListener('resize',resize);resize();upd();requestAnimationFrame(lo
 #vrExit{position:fixed;left:10px;top:10px;z-index:11;display:none;background:#d8e5f3}
 </style>
 <button id="vrBtn">🥽 Enter VR</button><button id="vrExit">Exit VR view</button>
-<script>document.getElementById("vrBtn").onclick=function(){var xr=!!navigator.xr;alert("VR button is working. WebXR detected: "+xr+". Three.js VR module may not have loaded.");};</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const vrBtn=document.getElementById('vrBtn'),vrExit=document.getElementById('vrExit');
