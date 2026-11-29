@@ -1,4 +1,58 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101b2a"><title>BTD-VR</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b2a;font-family:system-ui,Arial}#vrBtn{position:fixed;inset:0;width:100%;height:100%;z-index:5;background:radial-gradient(circle at 50% 35%,#2d8d50,#102b1b 78%);color:white;border:0;font-size:clamp(24px,5vw,46px);font-weight:900;letter-spacing:1px}#vrBtn:before{content:'BTD VR';display:block;font-size:clamp(48px,10vw,96px);color:#ffd84b;text-shadow:0 5px #234e2c;margin-bottom:16px}#vrBtn:after{content:'Tap to enter immersive VR';display:block;font-size:clamp(14px,3vw,24px);margin-top:20px;color:#d9ffe4}#vrExit{position:fixed;left:12px;top:12px;z-index:12;display:none;background:#d8e5f3;color:#17202b;border:0;border-radius:12px;padding:12px 16px;font-weight:800}#vrCanvas{position:fixed;inset:0;width:100vw;height:100vh;z-index:8;display:block;background:#101b2a}</style></head><body><button id="vrBtn"></button><button id="vrExit">EXIT VR</button><script type="module">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101b2a"><title>BTD-VR</title><style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#53c94e;font-family:system-ui,Arial,sans-serif}
+#vrBtn{position:fixed;inset:0;width:100%;height:100%;z-index:5;display:flex;align-items:center;justify-content:center;overflow:hidden;border:0;padding:clamp(18px,4vw,52px);cursor:pointer;color:#fff;text-align:center;background:linear-gradient(180deg,#55d7f4 0%,#a7edff 48%,#86df58 49%,#36b747 100%);isolation:isolate}
+#vrBtn:focus-visible{outline:6px solid #fff;outline-offset:-12px}
+.splash-sky{position:absolute;inset:0;overflow:hidden;z-index:-2;background:radial-gradient(circle at 50% 36%,#fff9a7 0 8%,transparent 31%),linear-gradient(180deg,#39c8f1 0%,#a2efff 57%,#8be451 58%,#29a94c 100%)}
+.splash-sky:before,.splash-sky:after{content:"";position:absolute;left:-10%;width:120%;height:36%;bottom:-17%;border-radius:50% 50% 0 0;background:linear-gradient(145deg,#a6eb54,#25a641);transform:rotate(-4deg)}
+.splash-sky:after{bottom:-23%;left:25%;background:linear-gradient(145deg,#74d843,#168a43);transform:rotate(5deg)}
+.sun{position:absolute;width:min(44vw,390px);aspect-ratio:1;left:50%;top:43%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fff9ac 0%,#ffdc54 60%,#ffad36 100%);box-shadow:0 0 70px #fff3a6aa}
+.cloud{position:absolute;width:190px;height:48px;border-radius:50px;background:#fff;opacity:.9;filter:drop-shadow(0 7px 0 #59b9dc55)}
+.cloud:before,.cloud:after{content:"";position:absolute;bottom:12px;border-radius:50%;background:inherit}
+.cloud:before{width:70px;height:70px;left:26px}.cloud:after{width:92px;height:92px;left:77px}
+.cloud-a{top:13%;left:7%;transform:scale(.8)}.cloud-b{top:22%;right:4%;transform:scale(.65)}
+.cloud-c{bottom:17%;left:4%;transform:scale(.55)}
+.hill{position:absolute;z-index:-1;bottom:-17%;width:76vw;height:42%;border-radius:50% 50% 0 0;background:linear-gradient(145deg,#8be454,#23a64a);box-shadow:inset 0 14px 0 #b7f36d}
+.hill-left{left:-23%;transform:rotate(9deg)}.hill-right{right:-26%;height:48%;background:linear-gradient(145deg,#75d93e,#168b43);transform:rotate(-10deg)}
+.splash-content{position:relative;z-index:2;width:min(900px,100%);display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.8vh,20px);padding:clamp(14px,2.5vw,28px);border:3px solid #ffffffa6;border-radius:34px;background:linear-gradient(145deg,#ffffff38,#ffffff13);box-shadow:0 18px 55px #124c3350,inset 0 2px 0 #ffffffa8;backdrop-filter:blur(3px)}
+.splash-kicker{font-size:clamp(11px,1.7vw,17px);font-weight:1000;letter-spacing:.18em;color:#155b41;text-shadow:0 1px #fff}
+.splash-logo{display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.5vw,16px);font-size:clamp(62px,13vw,142px);line-height:.9;font-weight:1000;letter-spacing:-.09em;transform:rotate(-3deg);filter:drop-shadow(0 9px 0 #693b1d)}
+.splash-logo .btd{padding:3px 18px 14px;border:6px solid #fff;border-radius:24px 32px 18px 30px;background:linear-gradient(180deg,#ffe84c,#ff9d24);color:#e54826;-webkit-text-stroke:2px #fff;text-shadow:0 5px 0 #ad4c24,3px 7px 0 #ad4c24}
+.splash-logo .vr{padding:8px 16px 15px;border:6px solid #fff;border-radius:28px 17px 29px 16px;background:linear-gradient(180deg,#55edff,#168de9);color:#fff;text-shadow:0 5px 0 #1659a2}
+.splash-tagline{margin:0;color:#164f37;font-weight:1000;font-size:clamp(15px,2.6vw,25px);letter-spacing:.08em;text-shadow:0 2px 0 #ffffffb0}
+.cast{display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,28px);min-height:clamp(68px,13vh,116px)}
+.cast span{display:grid;place-items:center;width:clamp(58px,10vw,100px);aspect-ratio:1;border:4px solid white;border-radius:28px;background:linear-gradient(145deg,#fff9c9,#ffe38a);box-shadow:0 8px 0 #438f3c,0 12px 20px #235f3a55;font-size:clamp(35px,6vw,64px);transform:rotate(-7deg)}
+.cast span:nth-child(2){transform:translateY(-10px) rotate(5deg);background:linear-gradient(145deg,#fff,#a8f4ff)}
+.cast span:nth-child(3){transform:rotate(8deg);background:linear-gradient(145deg,#fff,#ffd4a2)}
+.start-pill{display:flex;align-items:center;justify-content:center;gap:12px;min-width:min(310px,80vw);padding:clamp(13px,2.2vh,20px) 34px;border:4px solid white;border-radius:999px;background:linear-gradient(180deg,#b9ff55 0%,#5bd52d 48%,#27a72d 100%);box-shadow:0 8px 0 #14772f,0 13px 20px #17562f55;color:#fff;font-size:clamp(22px,4vw,34px);font-weight:1000;letter-spacing:.08em;text-shadow:0 3px 0 #237b28;transition:transform .15s,filter .15s}
+#vrBtn:hover .start-pill{transform:translateY(-3px) scale(1.025);filter:brightness(1.08)}
+#vrBtn:active .start-pill{transform:translateY(5px);box-shadow:0 3px 0 #14772f}
+.play-icon{font-size:.82em;text-shadow:none}
+.start-hint{font-size:clamp(11px,1.8vw,15px);font-weight:800;letter-spacing:.06em;color:#155b41;text-shadow:0 1px 0 #fff}
+.balloon{position:absolute;z-index:1;width:clamp(29px,5vw,58px);aspect-ratio:.82;border-radius:50% 50% 46% 46%;box-shadow:inset -8px -8px 0 #00000016,inset 8px 8px 0 #ffffff55,0 10px 15px #195f3344;animation:float 4s ease-in-out infinite}
+.balloon:after{content:"";position:absolute;left:48%;top:98%;height:48px;border-left:2px solid #fff;transform:rotate(7deg)}
+.balloon:before{content:"";position:absolute;left:42%;bottom:-6px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:9px solid currentColor}
+.b1{left:8%;top:43%;background:#ff4b57;color:#ff4b57}.b2{right:9%;top:35%;background:#ffd83d;color:#ffd83d;animation-delay:-1s}.b3{left:19%;bottom:18%;background:#4c9bff;color:#4c9bff;animation-delay:-2s}.b4{right:18%;bottom:19%;background:#ff8d38;color:#ff8d38;animation-delay:-.7s}.b5{left:4%;top:13%;background:#8d64ef;color:#8d64ef;animation-delay:-1.4s}.b6{right:4%;top:12%;background:#4bdc78;color:#4bdc78;animation-delay:-2.3s}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-18px) rotate(7deg)}}
+.leaf{position:absolute;z-index:1;width:clamp(55px,9vw,110px);height:clamp(24px,4vw,48px);border-radius:100% 0 100% 0;background:linear-gradient(145deg,#b4f45a,#209b40);box-shadow:inset 0 2px 0 #ffffff66}
+.l1{left:-10px;bottom:7%;transform:rotate(20deg)}.l2{right:-12px;bottom:8%;transform:scaleX(-1) rotate(20deg)}.l3{left:3%;top:6%;transform:rotate(-25deg)}.l4{right:3%;top:7%;transform:scaleX(-1) rotate(-25deg)}
+#vrExit{position:fixed;left:12px;top:12px;z-index:12;display:none;background:#d8e5f3;color:#17202b;border:0;border-radius:12px;padding:12px 16px;font-weight:800}
+#vrCanvas{position:fixed;inset:0;width:100vw;height:100vh;z-index:8;display:block;background:#101b2a}
+@media(max-width:560px){.splash-content{gap:9px;padding:14px;border-radius:24px}.splash-logo{font-size:clamp(54px,17vw,88px)}.splash-logo .btd,.splash-logo .vr{border-width:4px;padding:7px 12px 11px}.cast span{border-width:3px}.b5,.b6{top:5%}.start-hint{max-width:245px}}
+@media(max-height:560px){.splash-content{gap:5px;padding:10px}.splash-kicker{font-size:10px}.splash-logo{font-size:clamp(46px,11vh,82px)}.cast{min-height:55px}.cast span{width:55px}.splash-tagline{font-size:13px}.start-pill{padding:9px 28px;font-size:20px}.start-hint{font-size:10px}}
+</style></head><body><button id="vrBtn" aria-label="Start BTD VR and enter immersive virtual reality">
+  <div class="splash-sky" aria-hidden="true"><div class="sun"></div><div class="cloud cloud-a"></div><div class="cloud cloud-b"></div><div class="cloud cloud-c"></div><div class="hill hill-left"></div><div class="hill hill-right"></div></div>
+  <span class="balloon b1" aria-hidden="true"></span><span class="balloon b2" aria-hidden="true"></span><span class="balloon b3" aria-hidden="true"></span><span class="balloon b4" aria-hidden="true"></span><span class="balloon b5" aria-hidden="true"></span><span class="balloon b6" aria-hidden="true"></span>
+  <span class="leaf l1" aria-hidden="true"></span><span class="leaf l2" aria-hidden="true"></span><span class="leaf l3" aria-hidden="true"></span><span class="leaf l4" aria-hidden="true"></span>
+  <span class="splash-content">
+    <span class="splash-kicker">THE ULTIMATE VR TOWER DEFENSE</span>
+    <span class="splash-logo"><span class="btd">BTD</span><span class="vr">VR</span></span>
+    <span class="splash-tagline">AIM • BUILD • POP!</span>
+    <span class="cast" aria-hidden="true"><span>🐵</span><span>🐒</span><span>🦜</span></span>
+    <span class="start-pill"><span class="play-icon">▶</span> START</span>
+    <span class="start-hint">TAP TO ENTER YOUR IMMERSIVE VR ADVENTURE</span>
+  </span>
+</button><button id="vrExit">EXIT VR</button><script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const btn=document.getElementById('vrBtn'),exit=document.getElementById('vrExit');
 const hide2D=[];
@@ -38,7 +92,7 @@ function select(c){const rot=new THREE.Matrix4().extractRotation(c.matrixWorld);
 function render(boardUpdate){const dt=Math.min(clock.getDelta(),.05);if(waveRunning&&!gameOver){spawnClock-=dt;if(spawnQueue>0&&spawnClock<=0){makeBalloon();spawnQueue--;spawnClock=.65;}balloons.forEach(b=>{b.userData.progress+=dt*b.userData.speed;const t=Math.min(b.userData.progress,1);b.position.copy(curve.getPoint(t));b.position.y=.55;if(t>=1){scene.remove(b);b.userData.escaped=true;lives--;status('Balloon escaped -1 life');}});balloons=balloons.filter(b=>!b.userData.escaped);monkeys.forEach(m=>{m.cool-=dt;if(m.cool<=0){const target=balloons.filter(b=>Math.hypot(m.x-b.position.x,m.z-b.position.z)<=m.range).sort((a,b)=>b.userData.progress-a.userData.progress)[0];if(target){const d=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.32,6),new THREE.MeshStandardMaterial({color:0x30343a}));d.position.set(m.x,.85,m.z);scene.add(d);darts.push({mesh:d,target,speed:9});m.cool=.65;}}});darts.forEach(d=>{if(!balloons.includes(d.target)){scene.remove(d.mesh);d.dead=true;return;}const delta=d.target.position.clone().sub(d.mesh.position),dist=delta.length(),step=d.speed*dt;if(dist<=step+.13){scene.remove(d.mesh);d.dead=true;d.target.userData.hp--;if(d.target.userData.hp<=0){scene.remove(d.target);d.target.userData.popped=true;cash+=10;status('POP +$10');}}else d.mesh.position.add(delta.normalize().multiplyScalar(step));});darts=darts.filter(d=>!d.dead);balloons=balloons.filter(b=>!b.userData.popped);if(lives<=0){gameOver=true;waveRunning=false;status('YOU LOST — RESET GAME');}if(spawnQueue===0&&balloons.length===0&&waveRunning&&!gameOver){waveRunning=false;cash+=35;status('Wave cleared +$35');}}boardUpdate();wristUpdate();renderer.render(scene,camera);}
 async function launchVR(){try{if(!navigator.xr){status('This launcher does not expose WebXR. Open in Quest Browser to enter VR.');return;}if(!renderer)init();const supported=await navigator.xr.isSessionSupported('immersive-vr');if(!supported){status('Immersive VR is not supported here. Use Quest Browser.');return;}const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(session);btn.style.display='none';exit.style.display='none';const s=renderer.xr.getSession();s.addEventListener('end',()=>{renderer.setAnimationLoop(()=>render(()=>{}));btn.style.display='block';});status('VR active — wrist menu controls');}catch(err){status('VR launch needs headset/browser permission: '+(err.message||err));}}
 btn.addEventListener('click',launchVR);
-// Attempt immersive launch on app startup; WebXR may require a user gesture, so the button remains as fallback.\nwindow.addEventListener('load',()=>setTimeout(()=>launchVR(),350));
+// Attempt immersive launch on app startup; WebXR may require a user gesture, so the button remains as fallback.\n
 exit.addEventListener('click',()=>renderer?.xr.getSession()?.end());
 window.addEventListener('resize',()=>{if(renderer&&camera){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}});
 </script></body></html>
