@@ -21,7 +21,7 @@ private:
  XrPath handPaths_[2]{}; XrSpace handAimSpaces_[2]{XR_NULL_HANDLE,XR_NULL_HANDLE}; bool triggerWasDown_[2]{};
  XrPosef handAimPoses_[2]{}; bool handAimActive_[2]{};
  enum class MenuPage : uint8_t { Main, MapSelect, Settings, Playing };
- MenuPage menuPage_{MenuPage::Main}; int hoveredButton_{-1}; int selectedMap_{}; bool balloonMotion_{true};
+ MenuPage menuPage_{MenuPage::Main}; int hoveredButton_{-1}; int selectedMap_{}; bool balloonMotion_{true}; bool balloonSlow_{};
  EGLDisplay display_{EGL_NO_DISPLAY}; EGLConfig config_{}; EGLContext context_{};
  XrSystemId systemId_{XR_NULL_SYSTEM_ID}; std::vector<XrViewConfigurationView> configViews_;
  std::vector<XrSwapchain> swapchains_; std::vector<std::vector<XrSwapchainImageOpenGLESKHR>> swapchainImages_; std::vector<XrView> views_;
