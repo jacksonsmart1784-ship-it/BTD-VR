@@ -14,9 +14,14 @@ public:
  void RenderFrame();
  bool IsRunning() const { return sessionRunning_; }
 private:
- bool InitEgl(); bool InitOpenXr(); bool CreateSwapchains(); bool CreateGeometry(); void DrawEye(uint32_t eye,const XrView& view); void Shutdown();
+ bool InitEgl(); bool InitOpenXr(); bool InitInput(); bool CreateSwapchains(); bool CreateGeometry(); void UpdateInput(XrTime predictedTime); int MenuButtonAt(const XrPosef& aimPose) const; void ActivateMenuButton(int button); void DrawEye(uint32_t eye,const XrView& view); void Shutdown();
  android_app* app_{}; XrInstance instance_{XR_NULL_HANDLE}; XrSession session_{XR_NULL_HANDLE}; XrSpace appSpace_{XR_NULL_HANDLE};
  XrSessionState sessionState_{XR_SESSION_STATE_UNKNOWN}; bool sessionRunning_{};
+ XrActionSet actionSet_{XR_NULL_HANDLE}; XrAction aimPoseAction_{XR_NULL_HANDLE}; XrAction triggerAction_{XR_NULL_HANDLE};
+ XrPath handPaths_[2]{}; XrSpace handAimSpaces_[2]{XR_NULL_HANDLE,XR_NULL_HANDLE}; bool triggerWasDown_[2]{};
+ XrPosef handAimPoses_[2]{}; bool handAimActive_[2]{};
+ enum class MenuPage : uint8_t { Main, MapSelect, Settings, Playing };
+ MenuPage menuPage_{MenuPage::Main}; int hoveredButton_{-1}; int selectedMap_{}; bool balloonMotion_{true};
  EGLDisplay display_{EGL_NO_DISPLAY}; EGLConfig config_{}; EGLContext context_{};
  XrSystemId systemId_{XR_NULL_SYSTEM_ID}; std::vector<XrViewConfigurationView> configViews_;
  std::vector<XrSwapchain> swapchains_; std::vector<std::vector<XrSwapchainImageOpenGLESKHR>> swapchainImages_; std::vector<XrView> views_;
