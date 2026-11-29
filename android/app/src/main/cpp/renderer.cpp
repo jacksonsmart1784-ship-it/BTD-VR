@@ -203,9 +203,13 @@ static const float kRoute[13][2]={
 };
 static void routePosition(float progress,float& x,float& z){
  float q=fmaxf(0.0f,fminf(.9999f,progress))*12.0f;
- int seg=static_cast<int>(q);float f=q-float(seg);
- x=kRoute[seg][0]+(kRoute[seg+1][0]-kRoute[seg][0])*f;
- z=kRoute[seg][1]+(kRoute[seg+1][1]-kRoute[seg][1])*f;
+ int seg=static_cast<int>(q);float t=q-float(seg),t2=t*t,t3=t2*t;
+ int i0=seg>0?seg-1:seg,i1=seg,i2=seg+1,i3=seg+2<13?seg+2:seg+1;
+ auto catmull=[&](int axis){
+  float p0=kRoute[i0][axis],p1=kRoute[i1][axis],p2=kRoute[i2][axis],p3=kRoute[i3][axis];
+  return .5f*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);
+ };
+ x=catmull(0);z=catmull(1);
 }
 void BtdVrRenderer::StartGame(){
  menuPage_=MenuPage::Playing;gameOver_=false;wave_=0;lives_=20;cash_=650;
@@ -391,10 +395,8 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
  mapBox(0,-.10f,0,8.0f,.10f,6.0f,desert?.62f:.41f,desert?.43f:.69f,desert?.20f:.36f);
  mapBox(0,-.22f,0,8.12f,.04f,6.12f,desert?.34f:.25f,desert?.23f:.45f,desert?.12f:.22f);
  // Curved tan route: densely sampled round sections form a smooth continuous path.
- for(int seg=0;seg<12;seg++)for(int j=0;j<=8;j++){
-  float f=float(j)/8.0f;
-  float x=kRoute[seg][0]+(kRoute[seg+1][0]-kRoute[seg][0])*f;
-  float z=kRoute[seg][1]+(kRoute[seg+1][1]-kRoute[seg][1])*f;
+ for(int i=0;i<=120;i++){
+  float x,z;routePosition(float(i)/120.0f,x,z);
   mapBall(x,.015f,z,.43f,.075f,.43f,desert?.81f:.78f,desert?.65f:.58f,desert?.38f:.36f);
  }
  // Small path edging stones and bright flowers.
@@ -421,17 +423,17 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
  }
  // Low rolling hills outside the grass edge make the scene feel like a place, not a box.
  const float hills[8][3]={
-  {-11.0f,.0f,-8.5f},{-8.2f,.0f,-9.0f},{-5.0f,.0f,-9.2f},{-1.5f,.0f,-9.4f},
-  {2.0f,.0f,-9.4f},{5.8f,.0f,-9.1f},{9.0f,.0f,-8.6f},{12.0f,.0f,-7.9f}
+  {-11.0f,.0f,8.5f},{-8.2f,.0f,9.0f},{-5.0f,.0f,9.2f},{-1.5f,.0f,9.4f},
+  {2.0f,.0f,9.4f},{5.8f,.0f,9.1f},{9.0f,.0f,8.6f},{12.0f,.0f,7.9f}
  };
  for(int i=0;i<8;i++)mapBall(hills[i][0],hills[i][1],hills[i][2],2.4f,1.2f,1.4f,
    desert?.50f:.20f,desert?.35f:.42f,desert?.22f:.18f);
  // Soft clouds overhead and a warm sun.
- mapBall(-5.0f,5.2f,-7.0f,1.7f,.48f,.58f,.94f,.97f,1.0f);
- mapBall(-3.7f,5.35f,-7.0f,1.45f,.42f,.52f,.94f,.97f,1.0f);
- mapBall(4.5f,5.5f,-8.0f,1.8f,.46f,.60f,.95f,.98f,1.0f);
- mapBall(5.8f,5.55f,-8.0f,1.4f,.42f,.50f,.95f,.98f,1.0f);
- mapBall(-9.0f,7.3f,-9.0f,.85f,.85f,.2f,1.0f,.84f,.36f);
+ mapBall(-5.0f,5.2f,7.0f,1.7f,.48f,.58f,.94f,.97f,1.0f);
+ mapBall(-3.7f,5.35f,7.0f,1.45f,.42f,.52f,.94f,.97f,1.0f);
+ mapBall(4.5f,5.5f,8.0f,1.8f,.46f,.60f,.95f,.98f,1.0f);
+ mapBall(5.8f,5.55f,8.0f,1.4f,.42f,.50f,.95f,.98f,1.0f);
+ mapBall(-9.0f,7.3f,9.0f,.85f,.85f,.2f,1.0f,.84f,.36f);
  // Player-built Dart Monkeys use the same low-poly model language as the website.
  for(const auto& m:monkeys_){
   mapTube(m.x,.13f,m.z,.36f,.13f,.36f,.61f,.32f,.13f);
