@@ -1,6 +1,7 @@
 #include "renderer.h"
 #include <android/log.h>
 #include <cstring>
+#include <string>
 #include <cmath>
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR,"BTD-VR",__VA_ARGS__)
 static const char* VS="#version 300 es\nlayout(location=0) in vec3 p; uniform mat4 m; void main(){gl_Position=m*vec4(p,1.0);}";
@@ -187,7 +188,7 @@ void BtdVrRenderer::UpdateGame(float dt){
   waveSpawnTimer_-=dt;
   if(waveSpawnTimer_<=0.0f){
    Bloon b{};b.progress=0.0f;b.hp=1+static_cast<int>((wave_-1)/4);b.color=static_cast<int>((waveSpawned_+wave_)%4);
-   b.speed=.025f+fminf(.025f,float(wave_-1)*.0015f);
+   b.speed=.055f+fminf(.030f,float(wave_-1)*.002f);
    bloons_.push_back(b);waveSpawned_++;waveSpawnTimer_=.85f-fminf(.25f,float(wave_)*.01f);
   }
  }
@@ -367,15 +368,28 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
  }
  // Bloons float along the road at different points in a slow moving parade.
  const int routeCount=9;
- for(int i=0;i<6;i++){
-  float speed=balloonMotion_?(balloonSlow_?.025f:.055f):0.0f;
-  float q=fmodf(visualTime_*speed+float(i)*.14f,1.0f)*(routeCount-1);
-  int seg=static_cast<int>(q);float blend=q-float(seg);
-  float x=kRoute[seg][0]+(kRoute[seg+1][0]-kRoute[seg][0])*blend;
-  float z=kRoute[seg][1]+(kRoute[seg+1][1]-kRoute[seg][1])*blend;
-  const float colors[4][3]={{.92f,.12f,.16f},{.12f,.35f,.95f},{.96f,.78f,.10f},{.12f,.78f,.28f}};
-  const float* c=colors[i%4];ball(x,-.55f,z,.16f,.20f,.16f,c[0],c[1],c[2]);
-  tube(x,-.78f,z,.025f,.08f,.025f,.78f,.78f,.80f);
+ const float bloonColors[4][3]={{.92f,.12f,.16f},{.12f,.35f,.95f},{.96f,.78f,.10f},{.12f,.78f,.28f}};
+ if(menuPage_!=MenuPage::Playing){
+  for(int i=0;i<6;i++){
+   float speed=balloonMotion_?(balloonSlow_?.025f:.055f):0.0f;
+   float q=fmodf(visualTime_*speed+float(i)*.14f,1.0f)*float(routeCount-1);
+   int seg=static_cast<int>(q);float blend=q-float(seg);
+   float x=kRoute[seg][0]+(kRoute[seg+1][0]-kRoute[seg][0])*blend;
+   float z=kRoute[seg][1]+(kRoute[seg+1][1]-kRoute[seg][1])*blend;
+   const float* color=bloonColors[i%4];ball(x,-.54f,z,.16f,.20f,.16f,color[0],color[1],color[2]);
+   tube(x,-.76f,z,.024f,.08f,.024f,.78f,.78f,.80f);
+  }
+ }else{
+  for(const auto& b:bloons_){
+   float x,z;routePosition(b.progress,x,z);const float* color=bloonColors[b.color%4];
+   ball(x,-.54f,z,.16f,.20f,.16f,color[0],color[1],color[2]);
+   tube(x,-.76f,z,.024f,.08f,.024f,.78f,.78f,.80f);
+  }
+  for(const auto& d:darts_){
+   float t=1.0f-fmaxf(0.0f,d.remaining/.16f);
+   float x=d.x+(d.tx-d.x)*t,y=d.y+(d.ty-d.y)*t,z=d.z+(d.tz-d.z)*t;
+   ball(x,y,z,.035f,.035f,.075f,.94f,.86f,.30f);
+  }
  }
  // Clean 5x7 text and responsive buttons.
  auto drawText=[&](const char* str,float cx,float cy,float z,float px,float r,float g,float b){
@@ -460,9 +474,9 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
 }
 
 void BtdVrRenderer::RenderFrame(){
- if(!sessionRunning_)return;XrFrameWaitInfo wi{XR_TYPE_FRAME_WAIT_INFO};XrFrameState st{XR_TYPE_FRAME_STATE};if(XR_FAILED(xrWaitFrame(session_,&wi,&st)))return;visualTime_=float(st.predictedDisplayTime)*1.0e-9f;UpdateInput(st.predictedDisplayTime);XrFrameBeginInfo bi{XR_TYPE_FRAME_BEGIN_INFO};xrBeginFrame(session_,&bi);
+ if(!sessionRunning_)return;XrFrameWaitInfo wi{XR_TYPE_FRAME_WAIT_INFO};XrFrameState st{XR_TYPE_FRAME_STATE};if(XR_FAILED(xrWaitFrame(session_,&wi,&st)))return;visualTime_=float(st.predictedDisplayTime)*1.0e-9f;UpdateInput(st.predictedDisplayTime);float dt=lastFrameTime_?float(st.predictedDisplayTime-lastFrameTime_)*1.0e-9f:0.0f;lastFrameTime_=st.predictedDisplayTime;UpdateGame(dt);XrFrameBeginInfo bi{XR_TYPE_FRAME_BEGIN_INFO};xrBeginFrame(session_,&bi);
  XrViewState state{XR_TYPE_VIEW_STATE};XrViewLocateInfo li{XR_TYPE_VIEW_LOCATE_INFO};li.viewConfigurationType=XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;li.displayTime=st.predictedDisplayTime;li.space=appSpace_;uint32_t n=0;xrLocateViews(session_,&li,&state,(uint32_t)views_.size(),&n,views_.data());std::vector<XrCompositionLayerProjectionView> pv(n);for(auto& x:pv)x={XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW};
  if((state.viewStateFlags&XR_VIEW_STATE_POSITION_VALID_BIT)&&(state.viewStateFlags&XR_VIEW_STATE_ORIENTATION_VALID_BIT)){for(uint32_t i=0;i<n;i++){DrawEye(i,views_[i]);pv[i].pose=views_[i].pose;pv[i].fov=views_[i].fov;pv[i].subImage.swapchain=swapchains_[i];pv[i].subImage.imageRect={{0,0},{(int32_t)configViews_[i].recommendedImageRectWidth,(int32_t)configViews_[i].recommendedImageRectHeight}};}}
  XrCompositionLayerProjection layer{XR_TYPE_COMPOSITION_LAYER_PROJECTION};layer.space=appSpace_;layer.viewCount=n;layer.views=pv.data();const XrCompositionLayerBaseHeader* layers[]={(const XrCompositionLayerBaseHeader*)&layer};XrFrameEndInfo ei{XR_TYPE_FRAME_END_INFO};ei.displayTime=st.predictedDisplayTime;ei.environmentBlendMode=XR_ENVIRONMENT_BLEND_MODE_OPAQUE;ei.layerCount=n?1:0;ei.layers=layers;xrEndFrame(session_,&ei);
 }
-void BtdVrRenderer::Shutdown(){if(sessionRunning_){xrEndSession(session_);sessionRunning_=false;}for(auto s:handAimSpaces_)if(s)xrDestroySpace(s);if(aimPoseAction_)xrDestroyAction(aimPoseAction_);if(triggerAction_)xrDestroyAction(triggerAction_);if(actionSet_)xrDestroyActionSet(actionSet_);for(auto s:swapchains_)if(s)xrDestroySwapchain(s);if(appSpace_)xrDestroySpace(appSpace_);if(session_)xrDestroySession(session_);if(instance_)xrDestroyInstance(instance_);if(program_)glDeleteProgram(program_);if(framebuffer_)glDeleteFramebuffers(1,&framebuffer_);GLuint vaos[]={cubeVao_,sphereVao_,cylinderVao_,textVao_};glDeleteVertexArrays(4,vaos);GLuint bufs[]={cubeVbo_,cubeEbo_,sphereVbo_,sphereEbo_,cylinderVbo_,cylinderEbo_,textVbo_};glDeleteBuffers(7,bufs);if(display_!=EGL_NO_DISPLAY)eglTerminate(display_);}
+void BtdVrRenderer::Shutdown(){if(sessionRunning_){xrEndSession(session_);sessionRunning_=false;}for(auto s:handAimSpaces_)if(s)xrDestroySpace(s);for(auto s:handGripSpaces_)if(s)xrDestroySpace(s);if(aimPoseAction_)xrDestroyAction(aimPoseAction_);if(gripPoseAction_)xrDestroyAction(gripPoseAction_);if(triggerAction_)xrDestroyAction(triggerAction_);if(actionSet_)xrDestroyActionSet(actionSet_);for(auto s:swapchains_)if(s)xrDestroySwapchain(s);if(appSpace_)xrDestroySpace(appSpace_);if(session_)xrDestroySession(session_);if(instance_)xrDestroyInstance(instance_);if(program_)glDeleteProgram(program_);if(framebuffer_)glDeleteFramebuffers(1,&framebuffer_);GLuint vaos[]={cubeVao_,sphereVao_,cylinderVao_,textVao_};glDeleteVertexArrays(4,vaos);GLuint bufs[]={cubeVbo_,cubeEbo_,sphereVbo_,sphereEbo_,cylinderVbo_,cylinderEbo_,textVbo_};glDeleteBuffers(7,bufs);if(display_!=EGL_NO_DISPLAY)eglTerminate(display_);}
