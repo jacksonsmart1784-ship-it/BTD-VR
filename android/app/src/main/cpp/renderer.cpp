@@ -93,9 +93,10 @@ int BtdVrRenderer::MenuButtonAt(const XrPosef& pose) const{
  if(t<=0.0f)return -1;
  const float x=pose.position.x+forward.x*t,y=pose.position.y+forward.y*t;
  if(x < -1.34f || x > 1.34f)return -1;
+ if(menuPage_==MenuPage::Playing&&!gameOver_)return (x>-.85f&&x<.85f&&y>.78f&&y<1.12f)?0:-1;
  const float rows[3]={.28f,-.12f,-.52f};
  for(int i=0;i<3;i++)if(fabsf(y-rows[i])<=.19f){
-  if(menuPage_==MenuPage::Playing){if(gameOver_)return (i==2)?0:-1;return (y>.78f&&y<1.12f)?0:-1;}
+  if(menuPage_==MenuPage::Playing&&gameOver_)return (i==2)?0:-1;
   return i;
  }
  return -1;
@@ -464,10 +465,11 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
   const XrPosef& wrist=handGripPoses_[0];
   XrVector3f hudPos=rotateByQuaternion(wrist.orientation,{0,.17f,-.16f});
   float hx=wrist.position.x+hudPos.x,hy=wrist.position.y+hudPos.y,hz=wrist.position.z+hudPos.z;
-  box(hx,hy,hz,.49f,.235f,.035f,.025f,.055f,.12f);
-  drawText(("CASH "+std::to_string(cash_)).c_str(),hx,hy+.125f,hz-.04f,.018f,.98f,.84f,.30f);
-  drawText(("LIVES "+std::to_string(lives_)).c_str(),hx,hy+.035f,hz-.04f,.018f,.45f,1,.52f);
-  drawText(("WAVE "+std::to_string(wave_)).c_str(),hx,hy-.055f,hz-.04f,.018f,.55f,.78f,1);
+  box(hx,hy,hz,.49f,.30f,.035f,.025f,.055f,.12f);
+  drawText(("CASH "+std::to_string(cash_)).c_str(),hx,hy+.145f,hz-.04f,.016f,.98f,.84f,.30f);
+  drawText(("LIVES "+std::to_string(lives_)).c_str(),hx,hy+.065f,hz-.04f,.016f,.45f,1,.52f);
+  drawText(("WAVE "+std::to_string(wave_)).c_str(),hx,hy-.015f,hz-.04f,.016f,.55f,.78f,1);
+  drawText("DART MONKEYS 3",hx,hy-.095f,hz-.04f,.014f,.96f,.77f,.55f);
  }
  glBindFramebuffer(GL_FRAMEBUFFER,0);
  XrSwapchainImageReleaseInfo re{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};xrReleaseSwapchainImage(swapchains_[eye],&re);
