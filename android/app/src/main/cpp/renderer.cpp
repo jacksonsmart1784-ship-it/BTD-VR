@@ -94,7 +94,7 @@ int BtdVrRenderer::MenuButtonAt(const XrPosef& pose) const{
  if(x < -1.34f || x > 1.34f)return -1;
  const float rows[3]={.28f,-.12f,-.52f};
  for(int i=0;i<3;i++)if(fabsf(y-rows[i])<=.19f){
-  if(menuPage_==MenuPage::Playing)return (i==2)?0:-1;
+  if(menuPage_==MenuPage::Playing){if(gameOver_)return (i==2)?0:-1;return (y>.78f&&y<1.12f)?0:-1;}
   return i;
  }
  return -1;
@@ -103,7 +103,7 @@ void BtdVrRenderer::ActivateMenuButton(int button){
  if(button<0)return;
  switch(menuPage_){
   case MenuPage::Main:
-   if(button==0)menuPage_=MenuPage::Playing;
+   if(button==0)StartGame();
    else if(button==1)menuPage_=MenuPage::MapSelect;
    else if(button==2)menuPage_=MenuPage::Settings;
    break;
@@ -148,7 +148,81 @@ void BtdVrRenderer::UpdateInput(XrTime predictedTime){
    int hit=MenuButtonAt(handAimPoses_[i]);if(hit>=0)ActivateMenuButton(hit);
   }
   triggerWasDown_[i]=down;
+  XrActionStatePose gripState{XR_TYPE_ACTION_STATE_POSE};
+  XrActionStateGetInfo gripGet{XR_TYPE_ACTION_STATE_GET_INFO};gripGet.action=gripPoseAction_;gripGet.subactionPath=handPaths_[i];
+  bool gripValid=XR_SUCCEEDED(xrGetActionStatePose(session_,&gripGet,&gripState))&&gripState.isActive;
+  if(gripValid){
+   XrSpaceLocation gripLoc{XR_TYPE_SPACE_LOCATION};
+   if(XR_SUCCEEDED(xrLocateSpace(handGripSpaces_[i],appSpace_,predictedTime,&gripLoc))&&
+      (gripLoc.locationFlags&XR_SPACE_LOCATION_POSITION_VALID_BIT)&&
+      (gripLoc.locationFlags&XR_SPACE_LOCATION_ORIENTATION_VALID_BIT)){
+    handGripPoses_[i]=gripLoc.pose;handGripActive_[i]=true;
+   }else handGripActive_[i]=false;
+  }else handGripActive_[i]=false;
  }
+}
+
+static const float kRoute[9][2]={
+ {-4.0f,-5.7f},{-1.8f,-5.7f},{-1.35f,-4.55f},{-.15f,-3.55f},
+ {.95f,-4.55f},{-.05f,-5.55f},{-1.15f,-6.55f},{-2.25f,-7.55f},{-3.25f,-6.55f}
+};
+static const float kTowerX[3]={-2.3f,.35f,2.55f};
+static const float kTowerZ[3]={-4.35f,-6.9f,-6.45f};
+static void routePosition(float progress,float& x,float& z){
+ float q=fmaxf(0.0f,fminf(.9999f,progress))*8.0f;
+ int seg=static_cast<int>(q);float f=q-float(seg);
+ x=kRoute[seg][0]+(kRoute[seg+1][0]-kRoute[seg][0])*f;
+ z=kRoute[seg][1]+(kRoute[seg+1][1]-kRoute[seg][1])*f;
+}
+void BtdVrRenderer::StartGame(){
+ menuPage_=MenuPage::Playing;gameOver_=false;wave_=1;lives_=100;cash_=650;
+ waveSpawned_=0;waveTotal_=10;waveSpawnTimer_=.4f;betweenWavesTimer_=0;
+ towerFireTimer_=.35f;for(float& cd:dartMonkeyCooldown_)cd=0;
+ bloons_.clear();darts_.clear();
+}
+void BtdVrRenderer::UpdateGame(float dt){
+ if(menuPage_!=MenuPage::Playing||gameOver_)return;
+ dt=fmaxf(0.0f,fminf(dt,.05f));
+ if(waveSpawned_<waveTotal_){
+  waveSpawnTimer_-=dt;
+  if(waveSpawnTimer_<=0.0f){
+   Bloon b{};b.progress=0.0f;b.hp=1+static_cast<int>((wave_-1)/4);b.color=static_cast<int>((waveSpawned_+wave_)%4);
+   b.speed=.025f+fminf(.025f,float(wave_-1)*.0015f);
+   bloons_.push_back(b);waveSpawned_++;waveSpawnTimer_=.85f-fminf(.25f,float(wave_)*.01f);
+  }
+ }
+ for(auto& b:bloons_)b.progress+=b.speed*dt;
+ for(size_t i=0;i<bloons_.size();){
+  if(bloons_[i].progress>=1.0f){lives_-=1;bloons_.erase(bloons_.begin()+static_cast<long>(i));}
+  else ++i;
+ }
+ for(int t=0;t<3;t++){
+  dartMonkeyCooldown_[t]-=dt;
+  if(dartMonkeyCooldown_[t]>0)continue;
+  int target=-1;float best=2.25f;
+  for(size_t i=0;i<bloons_.size();i++){
+   float bx,bz;routePosition(bloons_[i].progress,bx,bz);
+   float dx=bx-kTowerX[t],dz=bz-kTowerZ[t],d=sqrtf(dx*dx+dz*dz);
+   if(d<best){best=d;target=static_cast<int>(i);}
+  }
+  if(target>=0){
+   float bx,bz;routePosition(bloons_[target].progress,bx,bz);
+   darts_.push_back({kTowerX[t],-.34f,kTowerZ[t],bx,-.48f,bz,.16f});
+   bloons_[target].hp--;dartMonkeyCooldown_[t]=.55f;
+   if(bloons_[target].hp<=0){cash_+=20;bloons_.erase(bloons_.begin()+target);}
+  }
+ }
+ for(size_t i=0;i<darts_.size();){
+  darts_[i].remaining-=dt;
+  if(darts_[i].remaining<=0)darts_.erase(darts_.begin()+static_cast<long>(i));
+  else ++i;
+ }
+ if(lives_<=0){lives_=0;gameOver_=true;return;}
+ if(waveSpawned_>=waveTotal_&&bloons_.empty()){
+  if(betweenWavesTimer_<=0.0f){betweenWavesTimer_=2.5f;return;}
+  betweenWavesTimer_-=dt;
+  if(betweenWavesTimer_<=0.0f){wave_++;cash_+=100+static_cast<int>(wave_)*25;waveSpawned_=0;waveTotal_=10+static_cast<int>(wave_)*2;waveSpawnTimer_=.5f;}
+ }else betweenWavesTimer_=0.0f;
 }
 
 bool BtdVrRenderer::CreateSwapchains(){
