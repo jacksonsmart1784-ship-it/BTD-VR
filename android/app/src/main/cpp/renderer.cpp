@@ -372,83 +372,79 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
  auto box=[&](float x,float y,float z,float sx,float sy,float sz,float r,float g,float b){mesh(cubeVao_,36,GL_TRIANGLES,x,y,z,sx,sy,sz,r,g,b);};
  auto ball=[&](float x,float y,float z,float sx,float sy,float sz,float r,float g,float b){mesh(sphereVao_,sphereIndexCount_,GL_TRIANGLES,x,y,z,sx,sy,sz,r,g,b);};
  auto tube=[&](float x,float y,float z,float sx,float sy,float sz,float r,float g,float b){mesh(cylinderVao_,cylinderIndexCount_,GL_TRIANGLES,x,y,z,sx,sy,sz,r,g,b);};
- // The playable island is rendered at near life-size, centered just ahead of the player.
- const float mapScale=1.55f,mapCenterX=0.0f,mapCenterY=-1.15f,mapCenterZ=-7.8f;
+ // Full-size website-style BTD-VR playfield.
+ const float mapScale=1.0f,mapCenterX=0.0f,mapCenterY=-1.40f,mapCenterZ=-7.0f;
  auto mapBox=[&](float x,float y,float z,float sx,float sy,float sz,float r,float g,float b){
-  box(mapCenterX+(x-mapCenterX)*mapScale,mapCenterY+(y-mapCenterY)*mapScale,mapCenterZ+(z-mapCenterZ)*mapScale,
+  box(mapCenterX+x*mapScale,mapCenterY+y*mapScale,mapCenterZ-z*mapScale,
       sx*mapScale,sy*mapScale,sz*mapScale,r,g,b);
  };
  auto mapBall=[&](float x,float y,float z,float sx,float sy,float sz,float r,float g,float b){
-  ball(mapCenterX+(x-mapCenterX)*mapScale,mapCenterY+(y-mapCenterY)*mapScale,mapCenterZ+(z-mapCenterZ)*mapScale,
+  ball(mapCenterX+x*mapScale,mapCenterY+y*mapScale,mapCenterZ-z*mapScale,
        sx*mapScale,sy*mapScale,sz*mapScale,r,g,b);
  };
  auto mapTube=[&](float x,float y,float z,float sx,float sy,float sz,float r,float g,float b){
-  tube(mapCenterX+(x-mapCenterX)*mapScale,mapCenterY+(y-mapCenterY)*mapScale,mapCenterZ+(z-mapCenterZ)*mapScale,
+  tube(mapCenterX+x*mapScale,mapCenterY+y*mapScale,mapCenterZ-z*mapScale,
        sx*mapScale,sy*mapScale,sz*mapScale,r,g,b);
  };
- // Full-scale island floor: no floating tabletop or visible toy-board edge.
  const bool desert=selectedMap_==1;
- mapBox(0,-1.13f,-7.8f,13.0f,.16f,13.0f,desert?.62f:.20f,desert?.43f:.48f,desert?.20f:.20f);
- mapBox(0,-1.30f,-7.8f,15.0f,.10f,15.0f,desert?.34f:.12f,desert?.23f:.29f,desert?.12f:.10f);
- const float road[11][5]={
-  {-2.9f,-.91f,-5.7f,1.25f,.32f},{-1.35f,-.91f,-4.55f,.32f,.9f},
-  {-.15f,-.91f,-3.55f,.95f,.32f},{.95f,-.91f,-4.55f,.32f,.9f},
-  {-.05f,-.91f,-5.55f,.95f,.32f},{-1.15f,-.91f,-6.55f,.32f,.9f},
-  {-2.25f,-.91f,-7.55f,.95f,.32f},{-3.25f,-.91f,-6.55f,.32f,.9f},
-  {-2.25f,-.91f,-5.55f,.65f,.28f},{1.95f,-.91f,-3.55f,.65f,.32f},
-  {2.65f,-.91f,-4.55f,.32f,.95f}
- };
- for(const auto& s:road)mapBox(s[0],s[1],s[2],s[3],.045f,s[4],desert?.82f:.64f,desert?.66f:.43f,desert?.39f:.22f);
- // Pebbles, flowers and a denser tree line sell the scale of the island.
- for(int i=0;i<46;i++){
-  float x=-5.8f+float(i%10)*1.25f,z=-11.0f+float(i/10)*1.55f;
-  mapBall(x,-1.00f,z,.07f,.045f,.08f,.43f,.45f,.34f);
-  if((i%4)==0){
-   mapTube(x+.12f,-.91f,z+.08f,.018f,.10f,.018f,.12f,.40f,.13f);
-   mapBall(x+.12f,-.78f,z+.08f,.075f,.06f,.075f,.96f,.78f,.18f);
+ // Wide grass plane matching the website's 16 x 12 arena.
+ mapBox(0,-.10f,0,8.0f,.10f,6.0f,desert?.62f:.41f,desert?.43f:.69f,desert?.20f:.36f);
+ mapBox(0,-.22f,0,8.12f,.04f,6.12f,desert?.34f:.25f,desert?.23f:.45f,desert?.12f:.22f);
+ // Curved tan route: densely sampled round sections form a smooth continuous path.
+ for(int seg=0;seg<12;seg++)for(int j=0;j<=8;j++){
+  float f=float(j)/8.0f;
+  float x=kRoute[seg][0]+(kRoute[seg+1][0]-kRoute[seg][0])*f;
+  float z=kRoute[seg][1]+(kRoute[seg+1][1]-kRoute[seg][1])*f;
+  mapBall(x,.015f,z,.43f,.075f,.43f,desert?.81f:.78f,desert?.65f:.58f,desert?.38f:.36f);
+ }
+ // Small path edging stones and bright flowers.
+ for(int i=0;i<60;i++){
+  float x=-7.1f+float(i%12)*1.28f,z=-5.3f+float(i/12)*2.08f;
+  mapBall(x,.015f,z,.055f,.045f,.06f,.40f,.43f,.34f);
+  if(i%5==0){
+   mapTube(x+.10f,.10f,z+.08f,.015f,.10f,.015f,.13f,.43f,.12f);
+   mapBall(x+.10f,.22f,z+.08f,.07f,.055f,.07f,.98f,.78f,.20f);
   }
  }
+ // Trees distributed around the outside of the playfield, leaving the track clear.
  const float trees[12][2]={
-  {-5.2f,-2.7f},{-4.2f,-4.2f},{-5.0f,-7.3f},{-4.5f,-9.6f},
-  {-2.9f,-10.1f},{-.6f,-10.6f},{2.2f,-10.4f},{4.6f,-9.0f},
-  {5.0f,-6.3f},{4.4f,-3.7f},{2.8f,-2.3f},{-.5f,-2.0f}
+  {-7.0f,-4.5f},{-6.7f,-1.0f},{-6.8f,3.7f},{-4.8f,5.0f},
+  {-1.5f,5.2f},{2.0f,5.0f},{5.8f,4.9f},{7.0f,2.8f},
+  {7.0f,-1.0f},{6.8f,-4.7f},{3.6f,-5.1f},{-.8f,-5.2f}
  };
  for(int i=0;i<12;i++){
-  float x=trees[i][0],z=trees[i][1],height=(i%3==0)?1.12f:.88f;
-  mapTube(x,-.55f+height*.5f,z,.15f,height,.15f,.34f,.19f,.08f);
-  mapBall(x,.35f+height*.5f,z,.68f,.72f,.68f,.09f,.34f,.12f);
-  mapBall(x-.24f,.13f+height*.5f,z+.10f,.43f,.48f,.43f,.13f,.43f,.15f);
-  mapBall(x+.22f,.20f+height*.5f,z-.12f,.45f,.50f,.45f,.11f,.38f,.13f);
+  float x=trees[i][0],z=trees[i][1],h=(i%3==0)?1.15f:.92f;
+  mapTube(x,h*.5f,z,.15f,h,.15f,.35f,.20f,.09f);
+  mapBall(x,h+.22f,z,.70f,.78f,.70f,.10f,.39f,.14f);
+  mapBall(x-.28f,h-.02f,z+.10f,.43f,.48f,.43f,.13f,.47f,.16f);
+  mapBall(x+.24f,h+.02f,z-.12f,.46f,.50f,.46f,.11f,.42f,.14f);
  }
- // Distant rolling hills create a horizon instead of a blue void.
- const float hills[7][3]={
-  {-11.0f,-.70f,-15.0f},{-7.0f,-.85f,-17.0f},{-3.2f,-.95f,-18.0f},
-  {1.2f,-.90f,-18.5f},{5.5f,-.78f,-17.0f},{9.5f,-.65f,-15.5f},{13.0f,-.70f,-13.5f}
+ // Low rolling hills outside the grass edge make the scene feel like a place, not a box.
+ const float hills[8][3]={
+  {-11.0f,.0f,-8.5f},{-8.2f,.0f,-9.0f},{-5.0f,.0f,-9.2f},{-1.5f,.0f,-9.4f},
+  {2.0f,.0f,-9.4f},{5.8f,.0f,-9.1f},{9.0f,.0f,-8.6f},{12.0f,.0f,-7.9f}
  };
- for(int i=0;i<7;i++)mapBall(hills[i][0],hills[i][1],hills[i][2],3.0f,1.25f,2.0f,
-    desert?.48f:.16f,desert?.34f:.34f,desert?.20f:.14f);
- // Soft white clouds and a warm sun above the far ridge.
- mapBall(-5.5f,5.5f,-15.5f,1.8f,.55f,.65f,.92f,.96f,1.0f);
- mapBall(-4.1f,5.7f,-15.4f,1.5f,.48f,.55f,.92f,.96f,1.0f);
- mapBall(4.8f,6.0f,-16.0f,2.0f,.52f,.70f,.95f,.97f,1.0f);
- mapBall(6.3f,6.1f,-16.0f,1.5f,.45f,.55f,.95f,.97f,1.0f);
- mapBall(-9.0f,8.0f,-18.0f,1.0f,1.0f,.25f,1.0f,.84f,.35f);
-
- // Monkey-style towers with round bodies, ears, faces and dark eyes.
- const float towers[3][2]={{-2.3f,-4.35f},{.35f,-6.9f},{2.55f,-6.45f}};
- for(int i=0;i<3;i++){
-  float x=towers[i][0],z=towers[i][1];
-  mapTube(x,-.78f,z,.32f,.16f,.32f,.35f,.20f,.09f);
-  mapBall(x,-.43f,z,.25f,.34f,.23f,.66f,.35f,.14f);
-  mapBall(x,-.12f,z,.28f,.28f,.25f,.76f,.48f,.23f);
-  mapBall(x-.22f,-.08f,z,.12f,.13f,.12f,.61f,.30f,.14f);
-  mapBall(x+.22f,-.08f,z,.12f,.13f,.12f,.61f,.30f,.14f);
-  mapBall(x,-.21f,z+.22f,.15f,.10f,.08f,.91f,.72f,.48f);
-  mapBall(x-.09f,-.09f,z+.225f,.035f,.045f,.025f,.04f,.04f,.05f);
-  mapBall(x+.09f,-.09f,z+.225f,.035f,.045f,.025f,.04f,.04f,.05f);
+ for(int i=0;i<8;i++)mapBall(hills[i][0],hills[i][1],hills[i][2],2.4f,1.2f,1.4f,
+   desert?.50f:.20f,desert?.35f:.42f,desert?.22f:.18f);
+ // Soft clouds overhead and a warm sun.
+ mapBall(-5.0f,5.2f,-7.0f,1.7f,.48f,.58f,.94f,.97f,1.0f);
+ mapBall(-3.7f,5.35f,-7.0f,1.45f,.42f,.52f,.94f,.97f,1.0f);
+ mapBall(4.5f,5.5f,-8.0f,1.8f,.46f,.60f,.95f,.98f,1.0f);
+ mapBall(5.8f,5.55f,-8.0f,1.4f,.42f,.50f,.95f,.98f,1.0f);
+ mapBall(-9.0f,7.3f,-9.0f,.85f,.85f,.2f,1.0f,.84f,.36f);
+ // Player-built Dart Monkeys use the same low-poly model language as the website.
+ for(const auto& m:monkeys_){
+  mapTube(m.x,.13f,m.z,.36f,.13f,.36f,.61f,.32f,.13f);
+  mapBall(m.x,.48f,m.z,.25f,.34f,.23f,.54f,.29f,.12f);
+  mapBall(m.x,.78f,m.z,.23f,.23f,.22f,.68f,.39f,.18f);
+  mapBall(m.x-.19f,.85f,m.z+.02f,.085f,.09f,.085f,.87f,.63f,.43f);
+  mapBall(m.x+.19f,.85f,m.z+.02f,.085f,.09f,.085f,.87f,.63f,.43f);
+  mapBall(m.x,.72f,m.z+.20f,.12f,.08f,.055f,.95f,.80f,.60f);
+  mapBall(m.x-.045f,.82f,m.z+.245f,.025f,.032f,.020f,.035f,.035f,.04f);
+  mapBall(m.x+.045f,.82f,m.z+.245f,.025f,.032f,.020f,.035f,.035f,.04f);
  }
  // Bloons float along the road at different points in a slow moving parade.
- const int routeCount=9;
+ const int routeCount=13;
  const float bloonColors[4][3]={{.92f,.12f,.16f},{.12f,.35f,.95f},{.96f,.78f,.10f},{.12f,.78f,.28f}};
  if(menuPage_!=MenuPage::Playing){
   for(int i=0;i<6;i++){
