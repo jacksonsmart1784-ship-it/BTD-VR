@@ -21,9 +21,11 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setSupportZoom(false);
+        settings.setAllowFileAccess(true);
         web.setWebViewClient(new WebViewClient());
         setContentView(web);
-        web.loadUrl("https://jacksonsmart1784-ship-it.github.io/BTD-VR/");
+        // Load the game bundled inside the APK; no internet connection is required.
+        web.loadUrl("file:///android_asset/index.html");
     }
     @Override public void onBackPressed() {
         if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
