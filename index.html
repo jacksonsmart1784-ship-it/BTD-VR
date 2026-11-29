@@ -9,7 +9,7 @@ button{background:#ffcf4a;color:#17202b;border:0;border-radius:12px;padding:12px
 button.secondary{background:#d8e5f3}button:disabled{opacity:.5}
 #msg{position:absolute;top:60px;left:50%;transform:translateX(-50%);background:#132238dd;padding:7px 12px;border-radius:12px;font-size:13px;pointer-events:none}
 #buildTag{position:fixed;left:7px;bottom:5px;z-index:20;color:#d9e7f7;background:#09121ccc;border:1px solid #ffffff35;border-radius:6px;padding:4px 7px;font:700 10px monospace;letter-spacing:.6px;pointer-events:none}\n</style></head><body>
-<div id="buildTag">BUILD 005</div><div id="top"><span id="cash">Cash: $650</span><span id="lives">Lives: 100</span><span id="wave">Wave: 0</span></div>
+<div id="buildTag">BUILD 006</div><div id="top"><span id="cash">Cash: $650</span><span id="lives">Lives: 100</span><span id="wave">Wave: 0</span></div>
 <canvas id="game"></canvas><div id="msg">Tap Tower, then tap the grass to place it.</div>
 <div id="bar"><button id="tower">🏹 Tower ($150)</button><button id="waveBtn">▶ Start Wave</button><button id="reset" class="secondary">↻ Reset</button></div>
 <script>
@@ -91,7 +91,7 @@ function wristStatus(text){if(!wristMenu)return;const sp=wristText(text);sp.scal
 function updateCashText(){if(wristMenu?.userData.cash){wristMenu.remove(wristMenu.userData.cash);}const sp=wristText('CASH 
 function render3D(){const dt=Math.min(clock.getDelta(),.05);if(balloonActive){balloonT+=dt*.18;const t=Math.min(balloonT,1),curve=new THREE.CatmullRomCurve3(path3.map(p=>new THREE.Vector3(p[0],.55,p[2])));balloon.position.copy(curve.getPoint(t));if(t>=1){balloonActive=false;balloonT=0;balloon.position.set(-5,.55,-3);}}
  renderer.render(scene,camera);}
-vrBtn.onclick=async()=>{try{if(!navigator.xr||!await navigator.xr.isSessionSupported('immersive-vr')){alert('VR mode needs a WebXR-compatible headset browser and a secure HTTPS site.');return;}setup3D();renderer.domElement.style.display='block';vrExit.style.display='block';vrBtn.style.display='none';await renderer.xr.setSession(await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']}));}catch(e){alert('Could not enter VR: '+e.message)}};
+vrBtn.onclick=async()=>{try{if(!navigator.xr){alert('WebXR is not available in this browser. Open this page in the Quest Browser.');return;}setup3D();const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});renderer.domElement.style.display='block';vrExit.style.display='block';vrBtn.style.display='none';await renderer.xr.setSession(session);}catch(e){vrBtn.style.display='block';vrExit.style.display='none';renderer?.domElement&&(renderer.domElement.style.display='none');alert('Could not enter VR: '+(e.message||e));}};
 vrExit.onclick=async()=>{if(renderer?.xr.getSession())await renderer.xr.getSession().end();renderer.domElement.style.display='none';vrExit.style.display='none';vrBtn.style.display='block'};
 window.addEventListener('resize',()=>{if(camera&&renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}});
 </script>
