@@ -189,41 +189,56 @@ static void routePosition(float progress,float& x,float& z){
  z=kRoute[seg][1]+(kRoute[seg+1][1]-kRoute[seg][1])*f;
 }
 void BtdVrRenderer::StartGame(){
- menuPage_=MenuPage::Playing;gameOver_=false;wave_=1;lives_=100;cash_=650;
- waveSpawned_=0;waveTotal_=10;waveSpawnTimer_=.4f;betweenWavesTimer_=0;
- towerFireTimer_=.35f;for(float& cd:dartMonkeyCooldown_)cd=0;
- bloons_.clear();darts_.clear();
+ menuPage_=MenuPage::Playing;gameOver_=false;wave_=0;lives_=20;cash_=650;
+ waveSpawned_=0;waveTotal_=0;waveSpawnTimer_=0;betweenWavesTimer_=0;waveRunning_=false;
+ placingMonkey_=false;hoveredWristButton_=-1;monkeys_.clear();bloons_.clear();darts_.clear();
+}
+void BtdVrRenderer::StartWave(){
+ if(menuPage_!=MenuPage::Playing||gameOver_||waveRunning_)return;
+ wave_++;waveTotal_=5+static_cast<int>(wave_)*2;waveSpawned_=0;
+ waveSpawnTimer_=.2f;betweenWavesTimer_=0;waveRunning_=true;placingMonkey_=false;
+}
+void BtdVrRenderer::PlaceMonkey(float x,float z){
+ if(cash_<150||fabsf(x)>7.2f||fabsf(z)>5.2f)return;
+ for(const auto& m:monkeys_){float dx=x-m.x,dz=z-m.z;if(dx*dx+dz*dz<1.0f)return;}
+ float nearest=1000.0f;
+ for(int i=0;i<=120;i++){
+  float px,pz;routePosition(float(i)/120.0f,px,pz);
+  float dx=x-px,dz=z-pz;nearest=fminf(nearest,dx*dx+dz*dz);
+ }
+ if(nearest<.72f*.72f)return;
+ monkeys_.push_back({x,z,0.0f});cash_-=150;placingMonkey_=false;
 }
 void BtdVrRenderer::UpdateGame(float dt){
- if(menuPage_!=MenuPage::Playing||gameOver_)return;
+ if(menuPage_!=MenuPage::Playing||gameOver_||!waveRunning_)return;
  dt=fmaxf(0.0f,fminf(dt,.05f));
  if(waveSpawned_<waveTotal_){
   waveSpawnTimer_-=dt;
   if(waveSpawnTimer_<=0.0f){
-   Bloon b{};b.progress=0.0f;b.hp=1+static_cast<int>((wave_-1)/4);b.color=static_cast<int>((waveSpawned_+wave_)%4);
-   b.speed=.055f+fminf(.030f,float(wave_-1)*.002f);
-   bloons_.push_back(b);waveSpawned_++;waveSpawnTimer_=.85f-fminf(.25f,float(wave_)*.01f);
+   Bloon b{};b.progress=0.0f;b.hp=1+static_cast<int>((wave_-1)/4);
+   b.color=static_cast<int>((waveSpawned_+wave_)%4);
+   b.speed=.12f+fminf(.05f,float(wave_-1)*.004f);
+   bloons_.push_back(b);waveSpawned_++;waveSpawnTimer_=.65f;
   }
  }
  for(auto& b:bloons_)b.progress+=b.speed*dt;
  for(size_t i=0;i<bloons_.size();){
-  if(bloons_[i].progress>=1.0f){lives_-=1;bloons_.erase(bloons_.begin()+static_cast<long>(i));}
+  if(bloons_[i].progress>=1.0f){lives_--;bloons_.erase(bloons_.begin()+static_cast<long>(i));}
   else ++i;
  }
- for(int t=0;t<3;t++){
-  dartMonkeyCooldown_[t]-=dt;
-  if(dartMonkeyCooldown_[t]>0)continue;
-  int target=-1;float best=2.25f;
+ for(auto& m:monkeys_){
+  m.cool-=dt;if(m.cool>0)continue;
+  int target=-1;float best=4.5f;
   for(size_t i=0;i<bloons_.size();i++){
    float bx,bz;routePosition(bloons_[i].progress,bx,bz);
-   float dx=bx-kTowerX[t],dz=bz-kTowerZ[t],d=sqrtf(dx*dx+dz*dz);
+   float dx=bx-m.x,dz=bz-m.z,d=sqrtf(dx*dx+dz*dz);
    if(d<best){best=d;target=static_cast<int>(i);}
   }
   if(target>=0){
    float bx,bz;routePosition(bloons_[target].progress,bx,bz);
-   darts_.push_back({kTowerX[t],-.34f,kTowerZ[t],bx,-.48f,bz,.16f});
-   bloons_[target].hp--;dartMonkeyCooldown_[t]=.55f;
-   if(bloons_[target].hp<=0){cash_+=20;bloons_.erase(bloons_.begin()+target);}
+   darts_.push_back({m.x,.85f,m.z,bx,.55f,bz,.22f});
+   bloons_[target].hp--;m.cool=.65f;
+   if(bloons_[target].hp<=0){cash_+=10;bloons_.erase(bloons_.begin()+target);}
   }
  }
  for(size_t i=0;i<darts_.size();){
@@ -231,14 +246,11 @@ void BtdVrRenderer::UpdateGame(float dt){
   if(darts_[i].remaining<=0)darts_.erase(darts_.begin()+static_cast<long>(i));
   else ++i;
  }
- if(lives_<=0){lives_=0;gameOver_=true;return;}
+ if(lives_<=0){lives_=0;gameOver_=true;waveRunning_=false;return;}
  if(waveSpawned_>=waveTotal_&&bloons_.empty()){
-  if(betweenWavesTimer_<=0.0f){betweenWavesTimer_=2.5f;return;}
-  betweenWavesTimer_-=dt;
-  if(betweenWavesTimer_<=0.0f){wave_++;cash_+=100+static_cast<int>(wave_)*25;waveSpawned_=0;waveTotal_=10+static_cast<int>(wave_)*2;waveSpawnTimer_=.5f;}
- }else betweenWavesTimer_=0.0f;
+  waveRunning_=false;cash_+=35;betweenWavesTimer_=0;
+ }
 }
-
 bool BtdVrRenderer::CreateSwapchains(){
  uint32_t n=0;if(XR_FAILED(xrEnumerateSwapchainFormats(session_,0,&n,nullptr)))return false;std::vector<int64_t> fs(n);xrEnumerateSwapchainFormats(session_,n,&n,fs.data());int64_t fmt=0;for(auto f:fs)if(f==GL_RGBA8){fmt=f;break;}if(!fmt)return false;
  for(const auto& v:configViews_){XrSwapchainCreateInfo ci{XR_TYPE_SWAPCHAIN_CREATE_INFO};ci.usageFlags=XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT;ci.format=fmt;ci.sampleCount=v.recommendedSwapchainSampleCount;ci.width=v.recommendedImageRectWidth;ci.height=v.recommendedImageRectHeight;ci.faceCount=1;ci.arraySize=1;ci.mipCount=1;XrSwapchain s=XR_NULL_HANDLE;if(XR_FAILED(xrCreateSwapchain(session_,&ci,&s)))return false;swapchains_.push_back(s);uint32_t c=0;xrEnumerateSwapchainImages(s,0,&c,nullptr);swapchainImages_.emplace_back(c);for(auto& im:swapchainImages_.back())im={XR_TYPE_SWAPCHAIN_IMAGE_OPENGL_ES_KHR};if(XR_FAILED(xrEnumerateSwapchainImages(s,c,&c,(XrSwapchainImageBaseHeader*)swapchainImages_.back().data())))return false;}return true;
