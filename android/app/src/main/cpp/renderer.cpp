@@ -365,7 +365,7 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
  glBindFramebuffer(GL_FRAMEBUFFER,framebuffer_);
  glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,swapchainImages_[eye][ix].image,0);
  int w=configViews_[eye].recommendedImageRectWidth,h=configViews_[eye].recommendedImageRectHeight;
- glViewport(0,0,w,h);glClearColor(.32f,.58f,.78f,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+ glViewport(0,0,w,h);glClearColor(.608f,.843f,1.0f,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
  float p[16],vm[16],vp[16];proj(v.fov,.05f,100,p);view(v.pose,vm);mul(p,vm,vp);
  glUseProgram(program_);
  auto mesh=[&](GLuint vao,GLsizei count,GLenum type,float x,float y,float z,float sx,float sy,float sz,float r,float g,float b){
