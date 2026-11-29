@@ -9,7 +9,7 @@ static GLuint shader(GLenum t,const char* src){GLuint s=glCreateShader(t);glShad
 static XrPosef poseIdentity(){XrPosef p{};p.orientation.w=1;return p;}
 static void mul(const float a[16],const float b[16],float o[16]){for(int c=0;c<4;c++)for(int r=0;r<4;r++){o[c*4+r]=0;for(int k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];}}
 static void proj(const XrFovf& f,float n,float z,float m[16]){float l=tanf(f.angleLeft),r=tanf(f.angleRight),d=tanf(f.angleDown),u=tanf(f.angleUp);memset(m,0,64);m[0]=2/(r-l);m[5]=2/(u-d);m[8]=(r+l)/(r-l);m[9]=(u+d)/(u-d);m[10]=-(z+n)/(z-n);m[11]=-1;m[14]=-2*z*n/(z-n);}
-static void view(const XrPosef& p,float m[16]){float x=p.orientation.x,y=p.orientation.y,z=p.orientation.z,w=p.orientation.w;float rot[16]={1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y),0,2*(x*y-w*z),1-2*(x*x+z*z),2*(y*z+w*x),0,2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y),0,0,0,0,1};float t[16]={1,0,0,0,0,1,0,0,0,0,1,0,-p.position.x,-p.position.y,-p.position.z,1};mul(rot,t,m);}
+static void view(const XrPosef& p,float m[16]){float x=-p.orientation.x,y=-p.orientation.y,z=-p.orientation.z,w=p.orientation.w;float rot[16]={1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y),0,2*(x*y-w*z),1-2*(x*x+z*z),2*(y*z+w*x),0,2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y),0,0,0,0,1};float t[16]={1,0,0,0,0,1,0,0,0,0,1,0,-p.position.x,-p.position.y,-p.position.z,1};mul(rot,t,m);}
 BtdVrRenderer::BtdVrRenderer(android_app* a):app_(a){}
 BtdVrRenderer::~BtdVrRenderer(){Shutdown();}
 bool BtdVrRenderer::InitEgl(){
