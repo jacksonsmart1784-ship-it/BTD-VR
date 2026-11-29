@@ -64,7 +64,7 @@ window.addEventListener('resize',resize);resize();upd();requestAnimationFrame(lo
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const vrBtn=document.getElementById('vrBtn'),vrExit=document.getElementById('vrExit');
-let renderer,scene,camera,clock,balloon,towers3=[],controllers=[],raycaster=new THREE.Raycaster(),wave3=0,balloonActive=false,balloonT=0;
+let renderer,scene,camera,clock,ground3,balloon,towers3=[],controllers=[],raycaster=new THREE.Raycaster(),wave3=0,balloonActive=false,balloonT=0;
 const path3=[[-5,0,-3],[-2,0,-3],[-2,0,0],[1.2,0,0],[1.2,0,3],[4,0,3],[4,0,0],[5.5,0,0]];
 function setup3D(){
  if(renderer)return;
@@ -72,7 +72,7 @@ function setup3D(){
  camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,50);camera.position.set(0,7,10);camera.lookAt(0,0,0);
  renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(renderer.domElement);renderer.domElement.id='vrCanvas';
  scene.add(new THREE.HemisphereLight(0xffffff,0x537345,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(5,10,4);scene.add(light);
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(16,12),new THREE.MeshStandardMaterial({color:0x69b85b}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+ ground3=new THREE.Mesh(new THREE.PlaneGeometry(16,12),new THREE.MeshStandardMaterial({color:0x69b85b}));ground.rotation.x=-Math.PI/2;scene.add(ground3);
  // broad tan track
  const curve=new THREE.CatmullRomCurve3(path3.map(p=>new THREE.Vector3(p[0],.04,p[2])));
  const track=new THREE.Mesh(new THREE.TubeGeometry(curve,100,.42,8,false),new THREE.MeshStandardMaterial({color:0xc6a36a}));scene.add(track);
@@ -88,7 +88,7 @@ function setup3D(){
 }
 let placing3=false;
 function addPanelButton(label,x,y,z,color,action){const m=new THREE.Mesh(new THREE.BoxGeometry(1.5,.25,.65),new THREE.MeshStandardMaterial({color}));m.position.set(x,y,z);m.userData.action=action;m.userData.label=label;scene.add(m);const textCanvas=document.createElement('canvas');textCanvas.width=256;textCanvas.height=64;const c=textCanvas.getContext('2d');c.fillStyle='white';c.font='bold 28px sans-serif';c.textAlign='center';c.fillText(label,128,42);const tex=new THREE.CanvasTexture(textCanvas),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex}));sprite.scale.set(1.5,.35,1);sprite.position.set(x,y+.18,z);scene.add(sprite);}
-function controllerSelect(c){const temp=new THREE.Matrix4().identity().extractRotation(c.matrixWorld);raycaster.ray.origin.setFromMatrixPosition(c.matrixWorld);raycaster.ray.direction.set(0,0,-1).applyMatrix4(temp);const hits=raycaster.intersectObjects(scene.children,true);for(const h of hits){if(h.object.userData.action){h.object.userData.action();return;}if(placing3&&h.object===ground){placeTower3(h.point);return;}}if(placing3){placeTower3(raycaster.ray.origin.clone().add(raycaster.ray.direction.multiplyScalar(5)));}}
+function controllerSelect(c){const temp=new THREE.Matrix4().identity().extractRotation(c.matrixWorld);raycaster.ray.origin.setFromMatrixPosition(c.matrixWorld);raycaster.ray.direction.set(0,0,-1).applyMatrix4(temp);const hits=raycaster.intersectObjects(scene.children,true);for(const h of hits){if(h.object.userData.action){h.object.userData.action();return;}if(placing3&&h.object===ground3){placeTower3(h.point);return;}}if(placing3){placeTower3(raycaster.ray.origin.clone().add(raycaster.ray.direction.multiplyScalar(5)));}}
 function placeTower3(pos){const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.35,12),new THREE.MeshStandardMaterial({color:0x9b5c28}));base.position.set(pos.x,.25,pos.z);const top=new THREE.Mesh(new THREE.ConeGeometry(.28,.65,8),new THREE.MeshStandardMaterial({color:0xffcf4a}));top.position.set(pos.x,.7,pos.z);scene.add(base,top);towers3.push({x:pos.x,z:pos.z,cool:0});placing3=false;}
 function render3D(){const dt=Math.min(clock.getDelta(),.05);if(balloonActive){balloonT+=dt*.18;const t=Math.min(balloonT,1),curve=new THREE.CatmullRomCurve3(path3.map(p=>new THREE.Vector3(p[0],.55,p[2])));balloon.position.copy(curve.getPoint(t));if(t>=1){balloonActive=false;balloonT=0;balloon.position.set(-5,.55,-3);}}
  renderer.render(scene,camera);}
