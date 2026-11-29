@@ -67,14 +67,20 @@ const btn=document.getElementById('vrBtn'),exit=document.getElementById('vrExit'
 const hide2D=[];
 let renderer,scene,camera,clock,controllers=[],raycaster=new THREE.Raycaster(),ground;
 let cash=250,lives=20,wave=0,placing=false,balloons=[],monkeys=[],darts=[],spawnQueue=0,spawnClock=0,waveRunning=false,gameOver=false;
-let wristCanvas,wristCtx,wristTexture,wristMesh,menuGroup;
-let selectedMonkey=null,upgradePanel=null;
+let wristCanvas,wristCtx,wristTexture,wristMesh,menuGroup,mainMenuGroup,monkeyMenuGroup;
+let selectedMonkey=null,upgradePanel=null,placingType=null;
+const PLACEABLE_TOWERS=[{id:'dart',name:'DART MONKEY',cost:150}];
 const path=[[-5,0,-3],[-2,0,-3],[-2,0,0],[1.2,0,0],[1.2,0,3],[4,0,3],[4,0,0],[5.5,0,0]];
 const curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],.05,p[2])));
 function wristUpdate(){if(!wristCtx)return;wristCtx.fillStyle='#10233b';wristCtx.fillRect(0,0,512,192);wristCtx.strokeStyle='#58d9ff';wristCtx.lineWidth=7;wristCtx.strokeRect(5,5,502,182);wristCtx.textAlign='center';wristCtx.font='bold 46px Arial';wristCtx.fillStyle='#ffd84b';wristCtx.fillText('CASH $'+cash,256,76);wristCtx.fillStyle='#ff7777';wristCtx.fillText('LIVES '+lives+'  •  WAVE '+wave,256,145);wristTexture.needsUpdate=true;}
 function status(t){wristUpdate();const el=document.getElementById('vrStatus')||document.createElement('div');el.id='vrStatus';el.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:15;background:#17283ddd;color:white;padding:8px 12px;border-radius:10px;font:bold 15px system-ui';el.textContent=t;if(!el.parentNode)document.body.appendChild(el);setTimeout(()=>{if(el.textContent===t)el.remove();},2200);}
 function labelTex(t){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='white';x.font='bold 44px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,64);return new THREE.CanvasTexture(c);}
-function addButton(label,y,color,action){const b=new THREE.Mesh(new THREE.BoxGeometry(.34,.09,.035),new THREE.MeshStandardMaterial({color}));b.position.set(0,y,.04);b.userData.action=action;menuGroup.add(b);const tx=new THREE.Mesh(new THREE.PlaneGeometry(.31,.075),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true}));tx.position.set(0,y,.065);menuGroup.add(tx);}
+function addButton(label,y,color,action,group=mainMenuGroup){
+ const b=new THREE.Mesh(new THREE.BoxGeometry(.48,.095,.035),new THREE.MeshStandardMaterial({color,roughness:.68}));
+ b.position.set(0,y,.045);b.userData.action=action;group.add(b);
+ const tx=new THREE.Mesh(new THREE.PlaneGeometry(.455,.078),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true,depthWrite:false}));
+ tx.position.set(0,y,.069);tx.userData.action=action;group.add(tx);
+}
 
 function upgradeButton(group,label,y,color,action){
  const b=new THREE.Mesh(new THREE.BoxGeometry(.86,.15,.055),new THREE.MeshStandardMaterial({color,roughness:.65}));
@@ -156,6 +162,32 @@ function showUpgradeMenu(m){
  scene.add(panel);upgradePanel=panel;
 }
 
+function showMainMonkeyMenu(){
+ if(monkeyMenuGroup)monkeyMenuGroup.visible=false;
+ if(mainMenuGroup)mainMenuGroup.visible=true;
+}
+function showPlaceableMonkeyMenu(){
+ if(mainMenuGroup)mainMenuGroup.visible=false;
+ if(monkeyMenuGroup)monkeyMenuGroup.visible=true;
+}
+function chooseTower(tower){
+ if(gameOver){status('Game over - reset first');return;}
+ if(cash<tower.cost){status('Need '+String.fromCharCode(36)+tower.cost+' for '+tower.name);return;}
+ placingType=tower.id;placing=true;
+ showMainMonkeyMenu();
+ status(tower.name+' selected - aim at grass and trigger ('+String.fromCharCode(36)+tower.cost+')');
+}
+function buildPlaceableMonkeyMenu(){
+ const bg=new THREE.Mesh(new THREE.BoxGeometry(.58,.62,.035),new THREE.MeshStandardMaterial({color:0x14243a,roughness:.82}));
+ monkeyMenuGroup.add(bg);
+ const title=new THREE.Mesh(new THREE.PlaneGeometry(.50,.105),new THREE.MeshBasicMaterial({map:labelTex('CHOOSE MONKEY'),transparent:true,depthWrite:false}));
+ title.position.set(0,.235,.03);monkeyMenuGroup.add(title);
+ PLACEABLE_TOWERS.forEach((tower,index)=>{
+  addButton(tower.name+'  '+String.fromCharCode(36)+tower.cost,.075-index*.13,0x2866c7,()=>chooseTower(tower),monkeyMenuGroup);
+ });
+ addButton('BACK',-.19,0x555f70,()=>{placing=false;placingType=null;showMainMonkeyMenu();},monkeyMenuGroup);
+ monkeyMenuGroup.visible=false;
+}
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd7ff);
  camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,70);
@@ -165,10 +197,14 @@ function init(){
  scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve,100,.42,8,false),new THREE.MeshStandardMaterial({color:0xc6a36a})));
  // Wrist menu only; no large floating status board.
  wristCanvas=document.createElement('canvas');wristCanvas.width=512;wristCanvas.height=192;wristCtx=wristCanvas.getContext('2d');wristTexture=new THREE.CanvasTexture(wristCanvas);
- const menuBg=new THREE.Mesh(new THREE.BoxGeometry(.4,.48,.03),new THREE.MeshStandardMaterial({color:0x14243a}));menuGroup=new THREE.Group();menuGroup.position.set(.12,.07,-.23);menuGroup.rotation.x=-.22;
- menuGroup.add(menuBg);wristMesh=new THREE.Mesh(new THREE.PlaneGeometry(.34,.13),new THREE.MeshBasicMaterial({map:wristTexture}));wristMesh.position.set(0,.21,.05);menuGroup.add(wristMesh);
- addButton('BUILD MONKEY',.10,0x2866c7,()=>{if(!gameOver){placing=true;status('Point at grass and trigger to place ($150)');}});
- addButton('START WAVE',-.04,0x19864b,startWave);addButton('RESET GAME',-.17,0xb54b43,resetGame);
+ menuGroup=new THREE.Group();menuGroup.position.set(.12,.07,-.23);menuGroup.rotation.x=-.22;
+ mainMenuGroup=new THREE.Group();menuGroup.add(mainMenuGroup);
+ const mainBg=new THREE.Mesh(new THREE.BoxGeometry(.58,.62,.035),new THREE.MeshStandardMaterial({color:0x14243a,roughness:.82}));mainMenuGroup.add(mainBg);
+ wristMesh=new THREE.Mesh(new THREE.PlaneGeometry(.48,.13),new THREE.MeshBasicMaterial({map:wristTexture}));wristMesh.position.set(0,.31,.055);menuGroup.add(wristMesh);
+ addButton('MONKEYS',.15,0x2866c7,showPlaceableMonkeyMenu,mainMenuGroup);
+ addButton('START WAVE',-.005,0x19864b,startWave,mainMenuGroup);
+ addButton('RESET GAME',-.165,0xb54b43,resetGame,mainMenuGroup);
+ monkeyMenuGroup=new THREE.Group();menuGroup.add(monkeyMenuGroup);buildPlaceableMonkeyMenu();
  const c0=renderer.xr.getController(0),c1=renderer.xr.getController(1);[c0,c1].forEach((c,i)=>{c.addEventListener('selectstart',()=>select(c));scene.add(c);const ray=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-4)]),new THREE.LineBasicMaterial({color:0xffffff}));c.add(ray);controllers.push(c);});c0.add(menuGroup);
  wristUpdate();clock=new THREE.Clock();renderer.setAnimationLoop(()=>render());
 }
@@ -201,7 +237,7 @@ function makeDartProjectile(){
 }
 function makeBalloon(){const tier=Math.min(4,Math.floor((wave-1)/2));const color=[0xff3856,0x45aaff,0xffdd44,0x7dff77,0xff8a34][tier];const b=new THREE.Mesh(new THREE.SphereGeometry(.28,20,16),new THREE.MeshStandardMaterial({color}));b.position.copy(curve.getPoint(0));b.position.y=.55;b.userData={progress:0,speed:.12+wave*.008,hp:tier===0?1:tier===1?2:1+Math.floor((wave-1)/4),reward:5};scene.add(b);balloons.push(b);}
 function startWave(){if(gameOver){status('Game over — use RESET');return;}if(waveRunning){status('Wave active');return;}wave++;spawnQueue=5+wave*2;spawnClock=0;waveRunning=true;status('Wave '+wave+' started');}
-function resetGame(){cash=250;lives=20;wave=0;placing=false;waveRunning=false;gameOver=false;spawnQueue=0;spawnClock=0;balloons.forEach(b=>scene.remove(b));balloons=[];darts.forEach(d=>scene.remove(d.mesh));darts=[];monkeys.forEach(m=>scene.remove(m.model));monkeys=[];if(upgradePanel){scene.remove(upgradePanel);upgradePanel=null;selectedMonkey=null;}status('Reset — build then start wave');}
+function resetGame(){cash=250;lives=20;wave=0;placing=false;placingType=null;showMainMonkeyMenu();waveRunning=false;gameOver=false;spawnQueue=0;spawnClock=0;balloons.forEach(b=>scene.remove(b));balloons=[];darts.forEach(d=>scene.remove(d.mesh));darts=[];monkeys.forEach(m=>scene.remove(m.model));monkeys=[];if(upgradePanel){scene.remove(upgradePanel);upgradePanel=null;selectedMonkey=null;}status('Reset — build then start wave');}
 function select(c){
  const rot=new THREE.Matrix4().extractRotation(c.matrixWorld);
  raycaster.ray.origin.setFromMatrixPosition(c.matrixWorld);
@@ -213,9 +249,12 @@ function select(c){
  if(placing&&!gameOver){
   const hit=raycaster.intersectObject(ground,false)[0];
   if(hit){
-   if(cash>=150&&!monkeys.some(m=>Math.hypot(m.x-hit.point.x,m.z-hit.point.z)<1)){
-    monkey(hit.point.x,hit.point.z);cash-=150;placing=false;status('Dart Monkey placed');
-   }else status('Too close or not enough cash');
+   const tower=PLACEABLE_TOWERS.find(t=>t.id===placingType);
+   if(tower&&cash>=tower.cost&&!monkeys.some(m=>Math.hypot(m.x-hit.point.x,m.z-hit.point.z)<1)){
+    monkey(hit.point.x,hit.point.z);cash-=tower.cost;placing=false;placingType=null;status(tower.name+' placed');
+   }else if(!tower)status('Choose a monkey from the MONKEYS menu');
+   else if(cash<tower.cost)status('Need '+String.fromCharCode(36)+tower.cost+' to place '+tower.name);
+   else status('Too close to another monkey');
   }
  }
 }
