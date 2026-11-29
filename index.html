@@ -22,6 +22,15 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#53c94e;fon
 .splash-tagline{margin:0;color:#164f37;font-weight:1000;font-size:clamp(15px,2.6vw,25px);letter-spacing:.08em;text-shadow:0 2px 0 #ffffffb0}
 .cast{display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,28px);min-height:clamp(68px,13vh,116px)}
 .cast span{display:grid;place-items:center;width:clamp(58px,10vw,100px);aspect-ratio:1;border:4px solid white;border-radius:28px;background:linear-gradient(145deg,#fff9c9,#ffe38a);box-shadow:0 8px 0 #438f3c,0 12px 20px #235f3a55;font-size:clamp(35px,6vw,64px);transform:rotate(-7deg)}
+
+.cast .monkey-card{position:relative;overflow:visible;transform-origin:50% 82%;animation:monkey-bounce 1.15s ease-in-out infinite}
+.monkey-face{position:relative;z-index:2;font-weight:normal}
+.monkey-arm{position:absolute;z-index:1;top:36%;right:11%;width:12px;height:34px;border:2px solid #f0c58c;border-radius:12px;background:#8b542b;transform-origin:50% 10%;animation:monkey-wave .62s ease-in-out infinite alternate}
+.monkey-arm.left{right:auto;left:11%;height:28px;animation-delay:-.3s;animation-duration:.9s}
+@keyframes monkey-bounce{0%,100%{translate:0 0;rotate:-4deg}50%{translate:0 -9px;rotate:4deg}}
+@keyframes monkey-wave{from{rotate:-28deg}to{rotate:48deg}}
+@media(prefers-reduced-motion:reduce){.cast .monkey-card,.monkey-arm{animation:none}}
+
 .cast span:nth-child(2){transform:translateY(-10px) rotate(5deg);background:linear-gradient(145deg,#fff,#a8f4ff)}
 .cast span:nth-child(3){transform:rotate(8deg);background:linear-gradient(145deg,#fff,#ffd4a2)}
 .start-pill{display:flex;align-items:center;justify-content:center;gap:12px;min-width:min(310px,80vw);padding:clamp(13px,2.2vh,20px) 34px;border:4px solid white;border-radius:999px;background:linear-gradient(180deg,#b9ff55 0%,#5bd52d 48%,#27a72d 100%);box-shadow:0 8px 0 #14772f,0 13px 20px #17562f55;color:#fff;font-size:clamp(22px,4vw,34px);font-weight:1000;letter-spacing:.08em;text-shadow:0 3px 0 #237b28;transition:transform .15s,filter .15s}
@@ -48,7 +57,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#53c94e;fon
     <span class="splash-kicker">THE ULTIMATE VR TOWER DEFENSE</span>
     <span class="splash-logo"><span class="btd">BTD</span><span class="vr">VR</span></span>
     <span class="splash-tagline">AIM • BUILD • POP!</span>
-    <span class="cast" aria-hidden="true"><span>🐵</span><span>🐒</span><span>🦜</span></span>
+    <span class="cast" aria-hidden="true"><span class="monkey-card"><b class="monkey-face">🐵</b><i class="monkey-arm left"></i><i class="monkey-arm"></i></span><span>🐒</span><span>🦜</span></span>
     <span class="start-pill"><span class="play-icon">▶</span> START</span>
     <span class="start-hint">TAP TO ENTER YOUR IMMERSIVE VR ADVENTURE</span>
   </span>
@@ -84,12 +93,36 @@ function init(){
  const c0=renderer.xr.getController(0),c1=renderer.xr.getController(1);[c0,c1].forEach((c,i)=>{c.addEventListener('selectstart',()=>select(c));scene.add(c);const ray=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-4)]),new THREE.LineBasicMaterial({color:0xffffff}));c.add(ray);controllers.push(c);});c0.add(menuGroup);
  boardUpdate();wristUpdate();clock=new THREE.Clock();renderer.setAnimationLoop(()=>render(boardUpdate));
 }
-function monkey(x,z){const g=new THREE.Group(),brown=new THREE.MeshStandardMaterial({color:0x8b542b}),tan=new THREE.MeshStandardMaterial({color:0xf0c58c});const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.25,12),new THREE.MeshStandardMaterial({color:0x9b5c28}));base.position.y=.13;g.add(base);const body=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),brown);body.position.y=.48;body.scale.set(.8,1.1,.75);g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),brown);head.position.y=.78;g.add(head);for(const ex of [-.19,.19]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),tan);ear.position.set(ex,.85,.02);g.add(ear);}const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),tan);muzzle.position.set(0,.76,.2);g.add(muzzle);g.position.set(x,0,z);scene.add(g);monkeys.push({x,z,model:g,range:4.5,cool:0});}
+function monkey(x,z){
+ const g=new THREE.Group(),brown=new THREE.MeshStandardMaterial({color:0x8b542b}),tan=new THREE.MeshStandardMaterial({color:0xf0c58c});
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.25,12),new THREE.MeshStandardMaterial({color:0x9b5c28}));base.position.y=.13;g.add(base);
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),brown);body.position.y=.48;body.scale.set(.8,1.1,.75);g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),brown);head.position.y=.78;g.add(head);
+ for(const ex of [-.19,.19]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),tan);ear.position.set(ex,.85,.02);g.add(ear);}
+ const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),tan);muzzle.position.set(0,.76,.2);g.add(muzzle);
+ const eyeMat=new THREE.MeshStandardMaterial({color:0x171717});
+ for(const ex of [-.075,.075]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),eyeMat);eye.position.set(ex,.81,.196);g.add(eye);}
+ function makeArm(side){const pivot=new THREE.Group();pivot.position.set(side*.17,.62,0);const arm=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),brown);arm.position.set(side*.035,-.13,.025);arm.scale.set(.72,1.45,.72);pivot.add(arm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),tan);hand.position.set(side*.055,-.255,.05);pivot.add(hand);g.add(pivot);return pivot;}
+ const armL=makeArm(-1),armR=makeArm(1);
+ g.position.set(x,0,z);scene.add(g);
+ monkeys.push({x,z,model:g,body,head,armL,armR,range:4.5,cool:0,throw:0,phase:monkeys.length*.83});
+}
+function makeDartProjectile(){
+ const dart=new THREE.Group();
+ const shaftMat=new THREE.MeshStandardMaterial({color:0xb9c9d8,metalness:.55,roughness:.3});
+ const tipMat=new THREE.MeshStandardMaterial({color:0xffd34e,metalness:.25,roughness:.35});
+ const featherMat=new THREE.MeshStandardMaterial({color:0xe7473c,roughness:.55});
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.25,8),shaftMat);shaft.rotation.x=-Math.PI/2;dart.add(shaft);
+ const tip=new THREE.Mesh(new THREE.ConeGeometry(.035,.10,8),tipMat);tip.rotation.x=-Math.PI/2;tip.position.z=-.17;dart.add(tip);
+ const finA=new THREE.Mesh(new THREE.BoxGeometry(.075,.012,.065),featherMat);finA.position.z=.105;dart.add(finA);
+ const finB=new THREE.Mesh(new THREE.BoxGeometry(.012,.075,.065),featherMat);finB.position.z=.105;dart.add(finB);
+ return dart;
+}
 function makeBalloon(){const color=[0xff3856,0x45aaff,0xffdd44,0x7dff77,0xff8a34][Math.min(4,Math.floor((wave-1)/2))];const b=new THREE.Mesh(new THREE.SphereGeometry(.28,20,16),new THREE.MeshStandardMaterial({color}));b.position.copy(curve.getPoint(0));b.position.y=.55;b.userData={progress:0,speed:.12+wave*.008,hp:1+Math.floor((wave-1)/4),reward:10};scene.add(b);balloons.push(b);}
 function startWave(){if(gameOver){status('Game over — use RESET');return;}if(waveRunning){status('Wave active');return;}wave++;spawnQueue=5+wave*2;spawnClock=0;waveRunning=true;status('Wave '+wave+' started');}
 function resetGame(){cash=650;lives=20;wave=0;placing=false;waveRunning=false;gameOver=false;spawnQueue=0;spawnClock=0;balloons.forEach(b=>scene.remove(b));balloons=[];darts.forEach(d=>scene.remove(d.mesh));darts=[];monkeys.forEach(m=>scene.remove(m.model));monkeys=[];status('Reset — build then start wave');}
 function select(c){const rot=new THREE.Matrix4().extractRotation(c.matrixWorld);raycaster.ray.origin.setFromMatrixPosition(c.matrixWorld);raycaster.ray.direction.set(0,0,-1).applyMatrix4(rot);for(const hit of raycaster.intersectObjects(scene.children,true)){if(hit.object.userData.action){hit.object.userData.action();return;}}if(placing&&!gameOver){const hit=raycaster.intersectObject(ground,false)[0];if(hit){if(cash>=150&&!monkeys.some(m=>Math.hypot(m.x-hit.point.x,m.z-hit.point.z)<1)){monkey(hit.point.x,hit.point.z);cash-=150;placing=false;status('Dart Monkey placed');}else status('Too close or not enough cash');}}}
-function render(boardUpdate){const dt=Math.min(clock.getDelta(),.05);if(waveRunning&&!gameOver){spawnClock-=dt;if(spawnQueue>0&&spawnClock<=0){makeBalloon();spawnQueue--;spawnClock=.65;}balloons.forEach(b=>{b.userData.progress+=dt*b.userData.speed;const t=Math.min(b.userData.progress,1);b.position.copy(curve.getPoint(t));b.position.y=.55;if(t>=1){scene.remove(b);b.userData.escaped=true;lives--;status('Balloon escaped -1 life');}});balloons=balloons.filter(b=>!b.userData.escaped);monkeys.forEach(m=>{m.cool-=dt;if(m.cool<=0){const target=balloons.filter(b=>Math.hypot(m.x-b.position.x,m.z-b.position.z)<=m.range).sort((a,b)=>b.userData.progress-a.userData.progress)[0];if(target){const d=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.32,6),new THREE.MeshStandardMaterial({color:0x30343a}));d.position.set(m.x,.85,m.z);scene.add(d);darts.push({mesh:d,target,speed:9});m.cool=.65;}}});darts.forEach(d=>{if(!balloons.includes(d.target)){scene.remove(d.mesh);d.dead=true;return;}const delta=d.target.position.clone().sub(d.mesh.position),dist=delta.length(),step=d.speed*dt;if(dist<=step+.13){scene.remove(d.mesh);d.dead=true;d.target.userData.hp--;if(d.target.userData.hp<=0){scene.remove(d.target);d.target.userData.popped=true;cash+=10;status('POP +$10');}}else d.mesh.position.add(delta.normalize().multiplyScalar(step));});darts=darts.filter(d=>!d.dead);balloons=balloons.filter(b=>!b.userData.popped);if(lives<=0){gameOver=true;waveRunning=false;status('YOU LOST — RESET GAME');}if(spawnQueue===0&&balloons.length===0&&waveRunning&&!gameOver){waveRunning=false;cash+=35;status('Wave cleared +$35');}}boardUpdate();wristUpdate();renderer.render(scene,camera);}
+function render(boardUpdate){const dt=Math.min(clock.getDelta(),.05);if(waveRunning&&!gameOver){spawnClock-=dt;if(spawnQueue>0&&spawnClock<=0){makeBalloon();spawnQueue--;spawnClock=.65;}balloons.forEach(b=>{b.userData.progress+=dt*b.userData.speed;const t=Math.min(b.userData.progress,1);b.position.copy(curve.getPoint(t));b.position.y=.55;if(t>=1){scene.remove(b);b.userData.escaped=true;lives--;status('Balloon escaped -1 life');}});balloons=balloons.filter(b=>!b.userData.escaped);monkeys.forEach(m=>{m.cool-=dt;if(m.cool<=0){const target=balloons.filter(b=>Math.hypot(m.x-b.position.x,m.z-b.position.z)<=m.range).sort((a,b)=>b.userData.progress-a.userData.progress)[0];if(target){const d=makeDartProjectile();d.position.set(m.x,.88,m.z+.02);const direction=target.position.clone().sub(d.position).normalize();d.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);scene.add(d);darts.push({mesh:d,target,speed:9});m.throw=.24;m.cool=.65;}}});darts.forEach(d=>{if(!balloons.includes(d.target)){scene.remove(d.mesh);d.dead=true;return;}const delta=d.target.position.clone().sub(d.mesh.position),dist=delta.length(),step=d.speed*dt;if(dist<=step+.13){scene.remove(d.mesh);d.dead=true;d.target.userData.hp--;if(d.target.userData.hp<=0){scene.remove(d.target);d.target.userData.popped=true;cash+=10;status('POP +$10');}}else{const direction=delta.normalize();d.mesh.position.add(direction.multiplyScalar(step));d.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);}});darts=darts.filter(d=>!d.dead);balloons=balloons.filter(b=>!b.userData.popped);if(lives<=0){gameOver=true;waveRunning=false;status('YOU LOST — RESET GAME');}if(spawnQueue===0&&balloons.length===0&&waveRunning&&!gameOver){waveRunning=false;cash+=35;status('Wave cleared +$35');}}boardUpdate();wristUpdate();renderer.render(scene,camera);}
 async function launchVR(){try{if(!navigator.xr){status('This launcher does not expose WebXR. Open in Quest Browser to enter VR.');return;}if(!renderer)init();const supported=await navigator.xr.isSessionSupported('immersive-vr');if(!supported){status('Immersive VR is not supported here. Use Quest Browser.');return;}const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(session);btn.style.display='none';exit.style.display='none';const s=renderer.xr.getSession();s.addEventListener('end',()=>{renderer.setAnimationLoop(()=>render(()=>{}));btn.style.display='block';});status('VR active — wrist menu controls');}catch(err){status('VR launch needs headset/browser permission: '+(err.message||err));}}
 btn.addEventListener('click',launchVR);
 // Attempt immersive launch on app startup; WebXR may require a user gesture, so the button remains as fallback.\n
