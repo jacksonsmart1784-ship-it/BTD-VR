@@ -14,7 +14,7 @@ public:
  void RenderFrame();
  bool IsRunning() const { return sessionRunning_; }
 private:
- bool InitEgl(); bool InitOpenXr(); bool InitInput(); bool CreateSwapchains(); bool CreateGeometry(); void UpdateInput(XrTime predictedTime); void StartGame(); void UpdateGame(float dt); int MenuButtonAt(const XrPosef& aimPose) const; void ActivateMenuButton(int button); void DrawEye(uint32_t eye,const XrView& view); void Shutdown();
+ bool InitEgl(); bool InitOpenXr(); bool InitInput(); bool CreateSwapchains(); bool CreateGeometry(); void UpdateInput(XrTime predictedTime); void StartGame(); void StartWave(); void PlaceMonkey(float x,float z); int WristButtonAt(const XrPosef& aimPose) const; void UpdateGame(float dt); int MenuButtonAt(const XrPosef& aimPose) const; void ActivateMenuButton(int button); void DrawEye(uint32_t eye,const XrView& view); void Shutdown();
  android_app* app_{}; XrInstance instance_{XR_NULL_HANDLE}; XrSession session_{XR_NULL_HANDLE}; XrSpace appSpace_{XR_NULL_HANDLE};
  XrSessionState sessionState_{XR_SESSION_STATE_UNKNOWN}; bool sessionRunning_{};
  XrActionSet actionSet_{XR_NULL_HANDLE}; XrAction aimPoseAction_{XR_NULL_HANDLE}; XrAction gripPoseAction_{XR_NULL_HANDLE}; XrAction triggerAction_{XR_NULL_HANDLE};
@@ -24,9 +24,9 @@ private:
  MenuPage menuPage_{MenuPage::Main}; int hoveredButton_{-1}; int selectedMap_{}; bool balloonMotion_{true}; bool balloonSlow_{};
  struct Bloon { float progress{}; int hp{1}; int color{}; float speed{0.035f}; };
  struct Dart { float x{},y{},z{},tx{},ty{},tz{},remaining{}; };
- std::vector<Bloon> bloons_; std::vector<Dart> darts_;
- uint32_t wave_{1}; int lives_{100}; int cash_{650}; int waveSpawned_{}; int waveTotal_{10};
- float waveSpawnTimer_{}; float betweenWavesTimer_{}; float towerFireTimer_{}; float dartMonkeyCooldown_[3]{}; bool gameOver_{}; XrTime lastFrameTime_{};
+ struct Monkey { float x{},z{},cool{}; }; std::vector<Monkey> monkeys_; std::vector<Bloon> bloons_; std::vector<Dart> darts_;
+ uint32_t wave_{}; int lives_{20}; int cash_{650}; int waveSpawned_{}; int waveTotal_{};
+ float waveSpawnTimer_{}; float betweenWavesTimer_{}; bool waveRunning_{}; bool placingMonkey_{}; bool gameOver_{}; int hoveredWristButton_{-1}; XrTime lastFrameTime_{};
  EGLDisplay display_{EGL_NO_DISPLAY}; EGLConfig config_{}; EGLContext context_{};
  XrSystemId systemId_{XR_NULL_SYSTEM_ID}; std::vector<XrViewConfigurationView> configViews_;
  std::vector<XrSwapchain> swapchains_; std::vector<std::vector<XrSwapchainImageOpenGLESKHR>> swapchainImages_; std::vector<XrView> views_;
