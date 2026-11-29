@@ -132,13 +132,15 @@ void BtdVrRenderer::ActivateMenuButton(int button){
    else if(button==2)menuPage_=MenuPage::Main;
    break;
   case MenuPage::Playing:
-   if(button==0)menuPage_=MenuPage::Main;
+   if(button==0)placingMonkey_=true;
+   else if(button==1)StartWave();
+   else if(button==2)StartGame();
    break;
  }
  hoveredButton_=-1;
 }
 void BtdVrRenderer::UpdateInput(XrTime predictedTime){
- hoveredButton_=-1;
+ hoveredButton_=-1;hoveredWristButton_=-1;
  XrActiveActionSet active{actionSet_,XR_NULL_PATH};
  XrActionsSyncInfo sync{XR_TYPE_ACTIONS_SYNC_INFO};sync.countActiveActionSets=1;sync.activeActionSets=&active;
  if(XR_FAILED(xrSyncActions(session_,&sync)))return;
@@ -153,13 +155,30 @@ void BtdVrRenderer::UpdateInput(XrTime predictedTime){
       (loc.locationFlags&XR_SPACE_LOCATION_ORIENTATION_VALID_BIT)){
     handAimPoses_[i]=loc.pose;handAimActive_[i]=true;
     int hit=MenuButtonAt(handAimPoses_[i]);if(hit>=0)hoveredButton_=hit;
+    int wristHit=WristButtonAt(handAimPoses_[i]);if(wristHit>=0)hoveredWristButton_=wristHit;
    }else handAimActive_[i]=false;
   }else handAimActive_[i]=false;
   XrActionStateFloat trigger{XR_TYPE_ACTION_STATE_FLOAT};
   XrActionStateGetInfo triggerGet{XR_TYPE_ACTION_STATE_GET_INFO};triggerGet.action=triggerAction_;triggerGet.subactionPath=handPaths_[i];
   bool down=XR_SUCCEEDED(xrGetActionStateFloat(session_,&triggerGet,&trigger))&&trigger.isActive&&trigger.currentState>0.72f;
   if(down&&!triggerWasDown_[i]&&handAimActive_[i]){
-   int hit=MenuButtonAt(handAimPoses_[i]);if(hit>=0)ActivateMenuButton(hit);
+   if(menuPage_==MenuPage::Playing){
+    int wristHit=WristButtonAt(handAimPoses_[i]);
+    if(wristHit>=0)ActivateMenuButton(wristHit);
+    else if(placingMonkey_){
+     XrVector3f dir=rotateByQuaternion(handAimPoses_[i].orientation,{0,0,-1});
+     if(dir.y<-.10f){
+      float t=(-1.40f-handAimPoses_[i].position.y)/dir.y;
+      if(t>0.0f){
+       float wx=handAimPoses_[i].position.x+dir.x*t;
+       float wz=handAimPoses_[i].position.z+dir.z*t;
+       float siteZ=-(wz+7.0f);PlaceMonkey(wx,siteZ);
+      }
+     }
+    }
+   }else{
+    int hit=MenuButtonAt(handAimPoses_[i]);if(hit>=0)ActivateMenuButton(hit);
+   }
   }
   triggerWasDown_[i]=down;
   XrActionStatePose gripState{XR_TYPE_ACTION_STATE_POSE};
