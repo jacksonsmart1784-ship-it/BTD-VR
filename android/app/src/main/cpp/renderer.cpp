@@ -26,10 +26,120 @@ bool BtdVrRenderer::InitOpenXr(){
  XrInstanceCreateInfo ci{XR_TYPE_INSTANCE_CREATE_INFO};ci.next=&ai;strncpy(ci.applicationInfo.applicationName,"BTD-VR",XR_MAX_APPLICATION_NAME_SIZE-1);ci.applicationInfo.applicationVersion=3;strncpy(ci.applicationInfo.engineName,"BTD-VR Native",XR_MAX_ENGINE_NAME_SIZE-1);ci.applicationInfo.engineVersion=1;ci.applicationInfo.apiVersion=XR_CURRENT_API_VERSION;ci.enabledExtensionCount=2;ci.enabledExtensionNames=ex;if(XR_FAILED(xrCreateInstance(&ci,&instance_)))return false;
  XrSystemGetInfo si{XR_TYPE_SYSTEM_GET_INFO};si.formFactor=XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;if(XR_FAILED(xrGetSystem(instance_,&si,&systemId_)))return false;
  XrGraphicsRequirementsOpenGLESKHR gr{XR_TYPE_GRAPHICS_REQUIREMENTS_OPENGL_ES_KHR};PFN_xrGetOpenGLESGraphicsRequirementsKHR getGraphicsRequirements=nullptr;if(XR_FAILED(xrGetInstanceProcAddr(instance_,"xrGetOpenGLESGraphicsRequirementsKHR",reinterpret_cast<PFN_xrVoidFunction*>(&getGraphicsRequirements)))||!getGraphicsRequirements||XR_FAILED(getGraphicsRequirements(instance_,systemId_,&gr)))return false;
- XrGraphicsBindingOpenGLESAndroidKHR gb{XR_TYPE_GRAPHICS_BINDING_OPENGL_ES_ANDROID_KHR};gb.display=display_;gb.config=config_;gb.context=context_;XrSessionCreateInfo sc{XR_TYPE_SESSION_CREATE_INFO};sc.next=&gb;sc.systemId=systemId_;if(XR_FAILED(xrCreateSession(instance_,&sc,&session_)))return false;
+ XrGraphicsBindingOpenGLESAndroidKHR gb{XR_TYPE_GRAPHICS_BINDING_OPENGL_ES_ANDROID_KHR};gb.display=display_;gb.config=config_;gb.context=context_;XrSessionCreateInfo sc{XR_TYPE_SESSION_CREATE_INFO};sc.next=&gb;sc.systemId=systemId_;if(XR_FAILED(xrCreateSession(instance_,&sc,&session_))||!InitInput())return false;
  XrReferenceSpaceCreateInfo sp{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};sp.referenceSpaceType=XR_REFERENCE_SPACE_TYPE_LOCAL;sp.poseInReferenceSpace=poseIdentity();if(XR_FAILED(xrCreateReferenceSpace(session_,&sp,&appSpace_)))return false;
  uint32_t n=0;if(XR_FAILED(xrEnumerateViewConfigurationViews(instance_,systemId_,XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO,0,&n,nullptr))||n!=2)return false;configViews_.resize(n);for(auto& v:configViews_)v={XR_TYPE_VIEW_CONFIGURATION_VIEW};if(XR_FAILED(xrEnumerateViewConfigurationViews(instance_,systemId_,XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO,n,&n,configViews_.data())))return false;views_.resize(n);for(auto& v:views_)v={XR_TYPE_VIEW};return true;
 }
+
+bool BtdVrRenderer::InitInput(){
+ XrActionSetCreateInfo setInfo{XR_TYPE_ACTION_SET_CREATE_INFO};
+ strncpy(setInfo.actionSetName,"gameplay",XR_MAX_ACTION_SET_NAME_SIZE-1);
+ strncpy(setInfo.localizedActionSetName,"Gameplay",XR_MAX_LOCALIZED_ACTION_SET_NAME_SIZE-1);
+ setInfo.priority=0;
+ if(XR_FAILED(xrCreateActionSet(instance_,&setInfo,&actionSet_)))return false;
+ if(XR_FAILED(xrStringToPath(instance_,"/user/hand/left",&handPaths_[0]))||
+    XR_FAILED(xrStringToPath(instance_,"/user/hand/right",&handPaths_[1])))return false;
+ XrActionCreateInfo poseInfo{XR_TYPE_ACTION_CREATE_INFO};
+ strncpy(poseInfo.actionName,"aim_pose",XR_MAX_ACTION_NAME_SIZE-1);
+ strncpy(poseInfo.localizedActionName,"Controller Aim",XR_MAX_LOCALIZED_ACTION_NAME_SIZE-1);
+ poseInfo.actionType=XR_ACTION_TYPE_POSE_INPUT;poseInfo.countSubactionPaths=2;poseInfo.subactionPaths=handPaths_;
+ if(XR_FAILED(xrCreateAction(actionSet_,&poseInfo,&aimPoseAction_)))return false;
+ XrActionCreateInfo triggerInfo{XR_TYPE_ACTION_CREATE_INFO};
+ strncpy(triggerInfo.actionName,"select",XR_MAX_ACTION_NAME_SIZE-1);
+ strncpy(triggerInfo.localizedActionName,"Select",XR_MAX_LOCALIZED_ACTION_NAME_SIZE-1);
+ triggerInfo.actionType=XR_ACTION_TYPE_FLOAT_INPUT;triggerInfo.countSubactionPaths=2;triggerInfo.subactionPaths=handPaths_;
+ if(XR_FAILED(xrCreateAction(actionSet_,&triggerInfo,&triggerAction_)))return false;
+ XrPath aimPaths[2]{},triggerPaths[2]{},profile{};
+ if(XR_FAILED(xrStringToPath(instance_,"/user/hand/left/input/aim/pose",&aimPaths[0]))||
+    XR_FAILED(xrStringToPath(instance_,"/user/hand/right/input/aim/pose",&aimPaths[1]))||
+    XR_FAILED(xrStringToPath(instance_,"/user/hand/left/input/trigger/value",&triggerPaths[0]))||
+    XR_FAILED(xrStringToPath(instance_,"/user/hand/right/input/trigger/value",&triggerPaths[1]))||
+    XR_FAILED(xrStringToPath(instance_,"/interaction_profiles/oculus/touch_controller",&profile)))return false;
+ XrActionSuggestedBinding bindings[]={{aimPoseAction_,aimPaths[0]},{aimPoseAction_,aimPaths[1]},{triggerAction_,triggerPaths[0]},{triggerAction_,triggerPaths[1]}};
+ XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
+ suggested.interactionProfile=profile;suggested.countSuggestedBindings=4;suggested.suggestedBindings=bindings;
+ XrResult bindResult=xrSuggestInteractionProfileBindings(instance_,&suggested);
+ if(XR_FAILED(bindResult))LOGE("Touch controller bindings unavailable: %d",bindResult);
+ for(int i=0;i<2;i++){
+  XrActionSpaceCreateInfo spaceInfo{XR_TYPE_ACTION_SPACE_CREATE_INFO};
+  spaceInfo.action=aimPoseAction_;spaceInfo.subactionPath=handPaths_[i];spaceInfo.poseInActionSpace=poseIdentity();
+  if(XR_FAILED(xrCreateActionSpace(session_,&spaceInfo,&handAimSpaces_[i])))return false;
+ }
+ XrSessionActionSetsAttachInfo attach{XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO};
+ attach.countActionSets=1;attach.actionSets=&actionSet_;
+ if(XR_FAILED(xrAttachSessionActionSets(session_,&attach)))return false;
+ return true;
+}
+static XrVector3f rotateByQuaternion(const XrQuaternionf& q,const XrVector3f& v){
+ const float tx=2.0f*(q.y*v.z-q.z*v.y),ty=2.0f*(q.z*v.x-q.x*v.z),tz=2.0f*(q.x*v.y-q.y*v.x);
+ return {v.x+q.w*tx+(q.y*tz-q.z*ty),v.y+q.w*ty+(q.z*tx-q.x*tz),v.z+q.w*tz+(q.x*ty-q.y*tx)};
+}
+int BtdVrRenderer::MenuButtonAt(const XrPosef& pose) const{
+ XrVector3f forward=rotateByQuaternion(pose.orientation,{0,0,-1});
+ if(forward.z>=-0.001f)return -1;
+ const float t=(-2.255f-pose.position.z)/forward.z;
+ if(t<=0.0f)return -1;
+ const float x=pose.position.x+forward.x*t,y=pose.position.y+forward.y*t;
+ if(x < -1.34f || x > 1.34f)return -1;
+ const float rows[3]={.28f,-.12f,-.52f};
+ for(int i=0;i<3;i++)if(fabsf(y-rows[i])<=.19f){
+  if(menuPage_==MenuPage::Playing)return (i==2)?0:-1;
+  return i;
+ }
+ return -1;
+}
+void BtdVrRenderer::ActivateMenuButton(int button){
+ if(button<0)return;
+ switch(menuPage_){
+  case MenuPage::Main:
+   if(button==0)menuPage_=MenuPage::Playing;
+   else if(button==1)menuPage_=MenuPage::MapSelect;
+   else if(button==2)menuPage_=MenuPage::Settings;
+   break;
+  case MenuPage::MapSelect:
+   if(button==0){selectedMap_=0;menuPage_=MenuPage::Main;}
+   else if(button==1){selectedMap_=1;menuPage_=MenuPage::Main;}
+   else if(button==2)menuPage_=MenuPage::Main;
+   break;
+  case MenuPage::Settings:
+   if(button==0)balloonMotion_=!balloonMotion_;
+   else if(button==1)balloonSlow_=!balloonSlow_;
+   else if(button==2)menuPage_=MenuPage::Main;
+   break;
+  case MenuPage::Playing:
+   if(button==0)menuPage_=MenuPage::Main;
+   break;
+ }
+ hoveredButton_=-1;
+}
+void BtdVrRenderer::UpdateInput(XrTime predictedTime){
+ hoveredButton_=-1;
+ XrActiveActionSet active{actionSet_,XR_NULL_PATH};
+ XrActionsSyncInfo sync{XR_TYPE_ACTIONS_SYNC_INFO};sync.countActiveActionSets=1;sync.activeActionSets=&active;
+ if(XR_FAILED(xrSyncActions(session_,&sync)))return;
+ for(int i=0;i<2;i++){
+  XrActionStatePose poseState{XR_TYPE_ACTION_STATE_POSE};
+  XrActionStateGetInfo poseGet{XR_TYPE_ACTION_STATE_GET_INFO};poseGet.action=aimPoseAction_;poseGet.subactionPath=handPaths_[i];
+  bool poseValid=XR_SUCCEEDED(xrGetActionStatePose(session_,&poseGet,&poseState))&&poseState.isActive;
+  if(poseValid){
+   XrSpaceLocation loc{XR_TYPE_SPACE_LOCATION};
+   if(XR_SUCCEEDED(xrLocateSpace(handAimSpaces_[i],appSpace_,predictedTime,&loc))&&
+      (loc.locationFlags&XR_SPACE_LOCATION_POSITION_VALID_BIT)&&
+      (loc.locationFlags&XR_SPACE_LOCATION_ORIENTATION_VALID_BIT)){
+    handAimPoses_[i]=loc.pose;handAimActive_[i]=true;
+    int hit=MenuButtonAt(handAimPoses_[i]);if(hit>=0)hoveredButton_=hit;
+   }else handAimActive_[i]=false;
+  }else handAimActive_[i]=false;
+  XrActionStateFloat trigger{XR_TYPE_ACTION_STATE_FLOAT};
+  XrActionStateGetInfo triggerGet{XR_TYPE_ACTION_STATE_GET_INFO};triggerGet.action=triggerAction_;triggerGet.subactionPath=handPaths_[i];
+  bool down=XR_SUCCEEDED(xrGetActionStateFloat(session_,&triggerGet,&trigger))&&trigger.isActive&&trigger.currentState>0.72f;
+  if(down&&!triggerWasDown_[i]&&handAimActive_[i]){
+   int hit=MenuButtonAt(handAimPoses_[i]);if(hit>=0)ActivateMenuButton(hit);
+  }
+  triggerWasDown_[i]=down;
+ }
+}
+
 bool BtdVrRenderer::CreateSwapchains(){
  uint32_t n=0;if(XR_FAILED(xrEnumerateSwapchainFormats(session_,0,&n,nullptr)))return false;std::vector<int64_t> fs(n);xrEnumerateSwapchainFormats(session_,n,&n,fs.data());int64_t fmt=0;for(auto f:fs)if(f==GL_RGBA8){fmt=f;break;}if(!fmt)return false;
  for(const auto& v:configViews_){XrSwapchainCreateInfo ci{XR_TYPE_SWAPCHAIN_CREATE_INFO};ci.usageFlags=XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT;ci.format=fmt;ci.sampleCount=v.recommendedSwapchainSampleCount;ci.width=v.recommendedImageRectWidth;ci.height=v.recommendedImageRectHeight;ci.faceCount=1;ci.arraySize=1;ci.mipCount=1;XrSwapchain s=XR_NULL_HANDLE;if(XR_FAILED(xrCreateSwapchain(session_,&ci,&s)))return false;swapchains_.push_back(s);uint32_t c=0;xrEnumerateSwapchainImages(s,0,&c,nullptr);swapchainImages_.emplace_back(c);for(auto& im:swapchainImages_.back())im={XR_TYPE_SWAPCHAIN_IMAGE_OPENGL_ES_KHR};if(XR_FAILED(xrEnumerateSwapchainImages(s,c,&c,(XrSwapchainImageBaseHeader*)swapchainImages_.back().data())))return false;}return true;
@@ -131,8 +241,9 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
  auto ball=[&](float x,float y,float z,float sx,float sy,float sz,float r,float g,float b){mesh(sphereVao_,sphereIndexCount_,GL_TRIANGLES,x,y,z,sx,sy,sz,r,g,b);};
  auto tube=[&](float x,float y,float z,float sx,float sy,float sz,float r,float g,float b){mesh(cylinderVao_,cylinderIndexCount_,GL_TRIANGLES,x,y,z,sx,sy,sz,r,g,b);};
  // A raised grassy tabletop with a winding sandy route.
- box(0,-1.13f,-5.1f,5.0f,.16f,4.9f,.12f,.34f,.14f);
- box(0,-1.30f,-5.1f,5.2f,.10f,5.1f,.28f,.16f,.08f);
+ const bool desert=selectedMap_==1;
+ box(0,-1.13f,-5.1f,5.0f,.16f,4.9f,desert?.62f:.12f,desert?.43f:.34f,desert?.20f:.14f);
+ box(0,-1.30f,-5.1f,5.2f,.10f,5.1f,desert?.34f:.28f,desert?.23f:.16f,desert?.12f:.08f);
  const float road[11][5]={
   {-2.9f,-.91f,-5.7f,1.25f,.32f},{-1.35f,-.91f,-4.55f,.32f,.9f},
   {-.15f,-.91f,-3.55f,.95f,.32f},{.95f,-.91f,-4.55f,.32f,.9f},
@@ -141,7 +252,7 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
   {-2.25f,-.91f,-5.55f,.65f,.28f},{1.95f,-.91f,-3.55f,.65f,.32f},
   {2.65f,-.91f,-4.55f,.32f,.95f}
  };
- for(const auto& s:road)box(s[0],s[1],s[2],s[3],.045f,s[4],.64f,.43f,.22f);
+ for(const auto& s:road)box(s[0],s[1],s[2],s[3],.045f,s[4],desert?.82f:.64f,desert?.66f:.43f,desert?.39f:.22f);
  // Decorative stones line the track.
  for(int i=0;i<18;i++){
   float x=-3.8f+float(i%6)*1.35f,z=-7.8f+float(i/6)*1.7f;
@@ -171,7 +282,8 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
  const float route[][2]={{-4.0f,-5.7f},{-1.8f,-5.7f},{-1.35f,-4.55f},{-.15f,-3.55f},{.95f,-4.55f},{-.05f,-5.55f},{-1.15f,-6.55f},{-2.25f,-7.55f},{-3.25f,-6.55f}};
  const int routeCount=9;
  for(int i=0;i<6;i++){
-  float q=fmodf(visualTime_*.055f+float(i)*.14f,1.0f)*(routeCount-1);
+  float speed=balloonMotion_?(balloonSlow_?.025f:.055f):0.0f;
+  float q=fmodf(visualTime_*speed+float(i)*.14f,1.0f)*(routeCount-1);
   int seg=static_cast<int>(q);float blend=q-float(seg);
   float x=route[seg][0]+(route[seg+1][0]-route[seg][0])*blend;
   float z=route[seg][1]+(route[seg+1][1]-route[seg][1])*blend;
@@ -179,12 +291,9 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
   const float* c=colors[i%4];ball(x,-.55f,z,.16f,.20f,.16f,c[0],c[1],c[2]);
   tube(x,-.78f,z,.025f,.08f,.025f,.78f,.78f,.80f);
  }
- // Foreground menu panel with large readable pixel lettering.
+ // Interactive menu panel. Controller aim rays highlight buttons; trigger presses activate them.
  box(0,.30f,-2.45f,1.95f,1.05f,.07f,.035f,.065f,.15f);
  box(0,.98f,-2.36f,1.55f,.045f,.035f,.95f,.65f,.12f);
- box(0,.28f,-2.35f,1.30f,.18f,.035f,.12f,.48f,.84f);
- box(0,-.12f,-2.35f,1.30f,.18f,.035f,.13f,.62f,.31f);
- box(0,-.52f,-2.35f,1.30f,.18f,.035f,.72f,.31f,.18f);
  auto drawText=[&](const char* str,float cx,float cy,float z,float px,float r,float g,float b){
   std::vector<float> verts;size_t len=strlen(str);float total=(len?float(len*4-1):0)*px;float start=cx-total*.5f;
   for(size_t n=0;n<len;n++){
@@ -201,20 +310,40 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
   glUniformMatrix4fv(mvpLocation_,1,GL_FALSE,vp);glUniform4f(colorLocation_,r,g,b,1);
   glDrawArrays(GL_TRIANGLES,0,static_cast<GLsizei>(verts.size()/3));
  };
- drawText("BTD-VR",0,.72f,-2.265f,.060f,1.0f,.83f,.24f);
- drawText("TOWER DEFENSE",0,.47f,-2.265f,.026f,.73f,.84f,.96f);
- drawText("START GAME",0,.27f,-2.255f,.030f,1,1,1);
- drawText("MAP SELECT",0,-.13f,-2.255f,.030f,1,1,1);
- drawText("SETTINGS",0,-.53f,-2.255f,.030f,1,1,1);
- drawText("LOOK AROUND TO EXPLORE",0,-.88f,-2.265f,.020f,.75f,.82f,.92f);
+ auto button=[&](int id,float y,const char* label,float px){
+  bool hot=hoveredButton_==id;
+  box(0,y,-2.35f,1.30f,.18f,.035f,hot?.95f:.12f,hot?.76f:.48f,hot?.20f:.84f);
+  drawText(label,0,y,-2.255f,px,1,1,1);
+ };
+ if(menuPage_==MenuPage::Main){
+  drawText("BTD-VR",0,.72f,-2.265f,.060f,1.0f,.83f,.24f);
+  drawText(selectedMap_==0?"GREEN MAP":"DESERT MAP",0,.47f,-2.265f,.026f,.73f,.84f,.96f);
+  button(0,.28f,"START GAME",.030f);button(1,-.12f,"MAP SELECT",.030f);button(2,-.52f,"SETTINGS",.030f);
+  drawText("POINT AND PRESS TRIGGER",0,-.88f,-2.265f,.020f,.75f,.82f,.92f);
+ }else if(menuPage_==MenuPage::MapSelect){
+  drawText("MAP SELECT",0,.72f,-2.265f,.048f,1.0f,.83f,.24f);
+  drawText("CHOOSE YOUR MAP",0,.47f,-2.265f,.026f,.73f,.84f,.96f);
+  button(0,.28f,"GREEN MAP",.032f);button(1,-.12f,"DESERT MAP",.032f);button(2,-.52f,"BACK",.034f);
+ }else if(menuPage_==MenuPage::Settings){
+  drawText("SETTINGS",0,.72f,-2.265f,.052f,1.0f,.83f,.24f);
+  drawText("GAME OPTIONS",0,.47f,-2.265f,.026f,.73f,.84f,.96f);
+  button(0,.28f,balloonMotion_?"MOTION ON":"MOTION OFF",.030f);
+  button(1,-.12f,balloonSlow_?"SPEED SLOW":"SPEED FAST",.030f);
+  button(2,-.52f,"BACK",.034f);
+ }else{
+  drawText("WAVE 1",0,.72f,-2.265f,.060f,1.0f,.83f,.24f);
+  drawText("GAME RUNNING",0,.47f,-2.265f,.030f,.73f,.92f,.72f);
+  drawText("BLOONS FOLLOW THE PATH",0,.15f,-2.265f,.020f,.86f,.86f,.90f);
+  button(0,-.52f,"MAIN MENU",.032f);
+ }
  glBindFramebuffer(GL_FRAMEBUFFER,0);
  XrSwapchainImageReleaseInfo re{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};xrReleaseSwapchainImage(swapchains_[eye],&re);
 }
 
 void BtdVrRenderer::RenderFrame(){
- if(!sessionRunning_)return;XrFrameWaitInfo wi{XR_TYPE_FRAME_WAIT_INFO};XrFrameState st{XR_TYPE_FRAME_STATE};if(XR_FAILED(xrWaitFrame(session_,&wi,&st)))return;visualTime_=float(st.predictedDisplayTime)*1.0e-9f;XrFrameBeginInfo bi{XR_TYPE_FRAME_BEGIN_INFO};xrBeginFrame(session_,&bi);
+ if(!sessionRunning_)return;XrFrameWaitInfo wi{XR_TYPE_FRAME_WAIT_INFO};XrFrameState st{XR_TYPE_FRAME_STATE};if(XR_FAILED(xrWaitFrame(session_,&wi,&st)))return;visualTime_=float(st.predictedDisplayTime)*1.0e-9f;UpdateInput(st.predictedDisplayTime);XrFrameBeginInfo bi{XR_TYPE_FRAME_BEGIN_INFO};xrBeginFrame(session_,&bi);
  XrViewState state{XR_TYPE_VIEW_STATE};XrViewLocateInfo li{XR_TYPE_VIEW_LOCATE_INFO};li.viewConfigurationType=XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;li.displayTime=st.predictedDisplayTime;li.space=appSpace_;uint32_t n=0;xrLocateViews(session_,&li,&state,(uint32_t)views_.size(),&n,views_.data());std::vector<XrCompositionLayerProjectionView> pv(n);for(auto& x:pv)x={XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW};
  if((state.viewStateFlags&XR_VIEW_STATE_POSITION_VALID_BIT)&&(state.viewStateFlags&XR_VIEW_STATE_ORIENTATION_VALID_BIT)){for(uint32_t i=0;i<n;i++){DrawEye(i,views_[i]);pv[i].pose=views_[i].pose;pv[i].fov=views_[i].fov;pv[i].subImage.swapchain=swapchains_[i];pv[i].subImage.imageRect={{0,0},{(int32_t)configViews_[i].recommendedImageRectWidth,(int32_t)configViews_[i].recommendedImageRectHeight}};}}
  XrCompositionLayerProjection layer{XR_TYPE_COMPOSITION_LAYER_PROJECTION};layer.space=appSpace_;layer.viewCount=n;layer.views=pv.data();const XrCompositionLayerBaseHeader* layers[]={(const XrCompositionLayerBaseHeader*)&layer};XrFrameEndInfo ei{XR_TYPE_FRAME_END_INFO};ei.displayTime=st.predictedDisplayTime;ei.environmentBlendMode=XR_ENVIRONMENT_BLEND_MODE_OPAQUE;ei.layerCount=n?1:0;ei.layers=layers;xrEndFrame(session_,&ei);
 }
-void BtdVrRenderer::Shutdown(){if(sessionRunning_){xrEndSession(session_);sessionRunning_=false;}for(auto s:swapchains_)if(s)xrDestroySwapchain(s);if(appSpace_)xrDestroySpace(appSpace_);if(session_)xrDestroySession(session_);if(instance_)xrDestroyInstance(instance_);if(program_)glDeleteProgram(program_);if(framebuffer_)glDeleteFramebuffers(1,&framebuffer_);GLuint vaos[]={cubeVao_,sphereVao_,cylinderVao_,textVao_};glDeleteVertexArrays(4,vaos);GLuint bufs[]={cubeVbo_,cubeEbo_,sphereVbo_,sphereEbo_,cylinderVbo_,cylinderEbo_,textVbo_};glDeleteBuffers(7,bufs);if(display_!=EGL_NO_DISPLAY)eglTerminate(display_);}
+void BtdVrRenderer::Shutdown(){if(sessionRunning_){xrEndSession(session_);sessionRunning_=false;}for(auto s:handAimSpaces_)if(s)xrDestroySpace(s);if(aimPoseAction_)xrDestroyAction(aimPoseAction_);if(triggerAction_)xrDestroyAction(triggerAction_);if(actionSet_)xrDestroyActionSet(actionSet_);for(auto s:swapchains_)if(s)xrDestroySwapchain(s);if(appSpace_)xrDestroySpace(appSpace_);if(session_)xrDestroySession(session_);if(instance_)xrDestroyInstance(instance_);if(program_)glDeleteProgram(program_);if(framebuffer_)glDeleteFramebuffers(1,&framebuffer_);GLuint vaos[]={cubeVao_,sphereVao_,cylinderVao_,textVao_};glDeleteVertexArrays(4,vaos);GLuint bufs[]={cubeVbo_,cubeEbo_,sphereVbo_,sphereEbo_,cylinderVbo_,cylinderEbo_,textVbo_};glDeleteBuffers(7,bufs);if(display_!=EGL_NO_DISPLAY)eglTerminate(display_);}
