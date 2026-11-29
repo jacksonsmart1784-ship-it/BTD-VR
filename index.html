@@ -72,7 +72,7 @@ function setup3D(){
  camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,50);camera.position.set(0,7,10);camera.lookAt(0,0,0);
  renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(renderer.domElement);renderer.domElement.id='vrCanvas';
  scene.add(new THREE.HemisphereLight(0xffffff,0x537345,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(5,10,4);scene.add(light);
- ground3=new THREE.Mesh(new THREE.PlaneGeometry(16,12),new THREE.MeshStandardMaterial({color:0x69b85b}));ground.rotation.x=-Math.PI/2;scene.add(ground3);
+ ground3=new THREE.Mesh(new THREE.PlaneGeometry(16,12),new THREE.MeshStandardMaterial({color:0x69b85b}));ground3.rotation.x=-Math.PI/2;scene.add(ground3);
  // broad tan track
  const curve=new THREE.CatmullRomCurve3(path3.map(p=>new THREE.Vector3(p[0],.04,p[2])));
  const track=new THREE.Mesh(new THREE.TubeGeometry(curve,100,.42,8,false),new THREE.MeshStandardMaterial({color:0xc6a36a}));scene.add(track);
