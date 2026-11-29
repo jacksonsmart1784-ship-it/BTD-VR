@@ -23,7 +23,7 @@ button.secondary{background:#d8e5f3}button:disabled{opacity:.5}
 @keyframes float{50%{transform:translateY(-15px) rotate(4deg)}}
 </style></head><body>
 <div id="titleScreen"><div class="titleBalloon tb1">🎈</div><div class="titleBalloon tb2">🎈</div><div class="titleBalloon tb3">🎈</div><h1 class="titleLogo">BTD <span>VR</span></h1><div class="titleSub">MONKEY DEFENSE — VR PROTOTYPE</div><div class="titleButtons"><button id="titlePlay">▶ PLAY</button><button id="titleVR">🥽 ENTER VR</button></div><div class="titleHint">Build towers • Pop balloons • Survive waves</div></div>
-<div id="buildTag">BUILD 011</div><div id="top"><span id="cash">Cash: $650</span><span id="lives">Lives: 100</span><span id="wave">Wave: 0</span></div>
+<div id="buildTag">BUILD 012</div><div id="top"><span id="cash">Cash: $650</span><span id="lives">Lives: 100</span><span id="wave">Wave: 0</span></div>
 <canvas id="game"></canvas><div id="msg">Tap Tower, then tap the grass to place it.</div>
 <div id="bar"><button id="tower">🏹 Tower ($150)</button><button id="waveBtn">▶ Start Wave</button><button id="reset" class="secondary">↻ Reset</button></div>
 <script>
@@ -78,7 +78,7 @@ window.addEventListener('resize',resize);resize();upd();requestAnimationFrame(lo
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const btn=document.getElementById('vrBtn'),exit=document.getElementById('vrExit');
-let renderer,scene,camera,controllers=[],raycaster=new THREE.Raycaster(),ground,towers=[],cash=650,placing=false,wave=0,balloon,balloonActive=false,balloonT=0,clock;
+let renderer,scene,camera,controllers=[],raycaster=new THREE.Raycaster(),ground,towers=[],cash=650,placing=false,wave=0,balloon,balloonActive=false,balloonT=0,clock,darts=[];
 const path=[[-5,0,-3],[-2,0,-3],[-2,0,0],[1.2,0,0],[1.2,0,3],[4,0,3],[4,0,0],[5.5,0,0]];
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd7ff);
@@ -97,10 +97,32 @@ function monkey(x,z){const g=new THREE.Group();const brown=new THREE.MeshStandar
  const head=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),new THREE.MeshStandardMaterial({color:0xb8783e}));head.position.y=.78;g.add(head);
  for(const ex of [-.19,.19]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),tan);ear.position.set(ex,.85,.02);g.add(ear);}
  const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),tan);muzzle.position.set(0,.76,.2);g.add(muzzle);
- const dart=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.32,8),new THREE.MeshStandardMaterial({color:0x555555}));dart.rotation.x=Math.PI/2;dart.position.set(0,.62,.32);g.add(dart);g.position.set(x,0,z);scene.add(g);towers.push({x,z,model:g});}
+ const dart=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.32,8),new THREE.MeshStandardMaterial({color:0x555555}));dart.rotation.x=Math.PI/2;dart.position.set(0,.62,.32);g.add(dart);g.position.set(x,0,z);scene.add(g);towers.push({x,z,model:g,range:4.5,cooldown:0});}
 function select(c){const rot=new THREE.Matrix4().extractRotation(c.matrixWorld);raycaster.ray.origin.setFromMatrixPosition(c.matrixWorld);raycaster.ray.direction.set(0,0,-1).applyMatrix4(rot);const hits=raycaster.intersectObjects(scene.children,true);for(const h of hits){if(h.object.userData.menuAction){h.object.userData.menuAction();return;}}if(placing){const hit=raycaster.intersectObject(ground,false)[0];if(hit){if(cash>=150&&!towers.some(t=>Math.hypot(t.x-hit.point.x,t.z-hit.point.z)<1)){monkey(hit.point.x,hit.point.z);cash-=150;placing=false;showStatus('Tower placed ($150)');}else showStatus('Not enough cash or too close');}}}
 function showStatus(t){let el=document.getElementById('vrStatus');if(!el){el=document.createElement('div');el.id='vrStatus';el.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:15;background:#17283ddd;color:white;padding:10px;border-radius:10px;font:bold 16px system-ui';document.body.appendChild(el);}el.textContent=t;setTimeout(()=>{if(el.textContent===t)el.remove();},2500);}
-function render(){const dt=Math.min(clock.getDelta(),.05);if(balloonActive){balloonT+=dt*.18;const t=Math.min(balloonT,1),curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],.55,p[2])));balloon.position.copy(curve.getPoint(t));if(t>=1){balloonActive=false;balloonT=0;balloon.position.set(-5,.55,-3);showStatus('Wave '+wave+' complete');}}
+function render(){const dt=Math.min(clock.getDelta(),.05);
+ if(balloonActive){
+  balloonT+=dt*.18;
+  const t=Math.min(balloonT,1),curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],.55,p[2])));
+  balloon.position.copy(curve.getPoint(t));
+  if(t>=1){balloonActive=false;balloonT=0;balloon.position.set(-5,.55,-3);showStatus('Balloon escaped! Wave '+wave+' finished');}
+  // Dart Monkeys automatically target balloons in range and fire.
+  towers.forEach(tower=>{
+   tower.cooldown-=dt;
+   if(tower.cooldown<=0 && balloonActive && Math.hypot(tower.x-balloon.position.x,tower.z-balloon.position.z)<=tower.range){
+    const dartMesh=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.32,6),new THREE.MeshStandardMaterial({color:0x30343a}));
+    dartMesh.rotation.x=Math.PI/2;dartMesh.position.set(tower.x,.85,tower.z);scene.add(dartMesh);
+    darts.push({mesh:dartMesh,target:balloon,speed:9});tower.cooldown=.7;
+   }
+  });
+ }
+ darts.forEach(d=>{
+  if(!balloonActive){scene.remove(d.mesh);d.dead=true;return;}
+  const delta=balloon.position.clone().sub(d.mesh.position),distance=delta.length(),step=d.speed*dt;
+  if(distance<=step+.13){scene.remove(d.mesh);d.dead=true;balloonActive=false;balloonT=0;balloon.position.set(-5,.55,-3);showStatus('POP! Dart Monkey popped the balloon! Wave '+wave+' cleared!');}
+  else{d.mesh.position.add(delta.clone().normalize().multiplyScalar(step));d.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());}
+ });
+ darts=darts.filter(d=>!d.dead);
  renderer.render(scene,camera);}
 btn.addEventListener('click',async()=>{try{if(!navigator.xr){showStatus('WebXR unavailable in this browser');return;}if(!renderer)init();const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(session);btn.style.display='none';exit.style.display='block';showStatus('VR started. Aim at grass and trigger to place tower.');}catch(err){showStatus('VR start failed: '+(err.message||err));console.error(err);}});
 exit.addEventListener('click',async()=>{const session=renderer?.xr.getSession();if(session)await session.end();});
