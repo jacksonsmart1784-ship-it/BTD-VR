@@ -93,12 +93,24 @@ int BtdVrRenderer::MenuButtonAt(const XrPosef& pose) const{
  if(t<=0.0f)return -1;
  const float x=pose.position.x+forward.x*t,y=pose.position.y+forward.y*t;
  if(x < -1.34f || x > 1.34f)return -1;
- if(menuPage_==MenuPage::Playing&&!gameOver_)return (x>-.85f&&x<.85f&&y>.78f&&y<1.12f)?0:-1;
+ if(menuPage_==MenuPage::Playing)return -1;
  const float rows[3]={.28f,-.12f,-.52f};
- for(int i=0;i<3;i++)if(fabsf(y-rows[i])<=.19f){
-  if(menuPage_==MenuPage::Playing&&gameOver_)return (i==2)?0:-1;
-  return i;
- }
+ for(int i=0;i<3;i++)if(fabsf(y-rows[i])<=.19f)return i;
+ return -1;
+}
+int BtdVrRenderer::WristButtonAt(const XrPosef& aimPose) const{
+ if(!handGripActive_[0])return -1;
+ const XrPosef& wrist=handGripPoses_[0];
+ XrQuaternionf inv{-wrist.orientation.x,-wrist.orientation.y,-wrist.orientation.z,wrist.orientation.w};
+ XrVector3f delta{aimPose.position.x-wrist.position.x,aimPose.position.y-wrist.position.y,aimPose.position.z-wrist.position.z};
+ XrVector3f origin=rotateByQuaternion(inv,delta);
+ XrVector3f dir=rotateByQuaternion(inv,rotateByQuaternion(aimPose.orientation,{0,0,-1}));
+ if(fabsf(dir.z)<.001f)return -1;
+ const float t=(-.185f-origin.z)/dir.z;if(t<=0)return -1;
+ const float x=origin.x+dir.x*t,y=origin.y+dir.y*t;
+ if(x<-.06f||x>.30f)return -1;
+ const float rows[3]={.17f,.03f,-.10f};
+ for(int i=0;i<3;i++)if(fabsf(y-rows[i])<.055f)return i;
  return -1;
 }
 void BtdVrRenderer::ActivateMenuButton(int button){
@@ -164,14 +176,14 @@ void BtdVrRenderer::UpdateInput(XrTime predictedTime){
  }
 }
 
-static const float kRoute[9][2]={
- {-4.0f,-5.7f},{-1.8f,-5.7f},{-1.35f,-4.55f},{-.15f,-3.55f},
- {.95f,-4.55f},{-.05f,-5.55f},{-1.15f,-6.55f},{-2.25f,-7.55f},{-3.25f,-6.55f}
+// Same winding path layout as the BTD-VR website.
+static const float kRoute[13][2]={
+ {-5.0f,-3.0f},{-2.0f,-3.0f},{-2.0f,-1.5f},{-2.0f,0.0f},
+ {-.4f,0.0f},{1.2f,0.0f},{1.2f,1.5f},{1.2f,3.0f},
+ {2.6f,3.0f},{4.0f,3.0f},{4.0f,1.5f},{4.0f,0.0f},{5.5f,0.0f}
 };
-static const float kTowerX[3]={-2.3f,.35f,2.55f};
-static const float kTowerZ[3]={-4.35f,-6.9f,-6.45f};
 static void routePosition(float progress,float& x,float& z){
- float q=fmaxf(0.0f,fminf(.9999f,progress))*8.0f;
+ float q=fmaxf(0.0f,fminf(.9999f,progress))*12.0f;
  int seg=static_cast<int>(q);float f=q-float(seg);
  x=kRoute[seg][0]+(kRoute[seg+1][0]-kRoute[seg][0])*f;
  z=kRoute[seg][1]+(kRoute[seg+1][1]-kRoute[seg][1])*f;
