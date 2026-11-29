@@ -150,7 +150,7 @@ function showUpgradeMenu(m){
     status('TURBO SPIN unlocked!');showUpgradeMenu(m);
    });
   }else if(m.boomerangLevel===2){
-   upgradeButton(panel,'8-BIT BOOMSTORM  $800',.12,0x9c42ca,()=>{
+   upgradeButton(panel,'8-BIT STORM  $800',.12,0x9c42ca,()=>{
     if(cash<800){status('Need $800 for 8-Bit Boomstorm');return;}
     cash-=800;m.boomerangLevel=3;m.boomerangDamage=3;m.boomerangSpeed=10.5;m.boomerangCooldown=.52;m.range=7.4;
     if(m.heldBoomerang){m.boomerangHand.remove(m.heldBoomerang);m.heldBoomerang=makeBoomerangVisual(3);m.heldBoomerang.scale.setScalar(.40);m.heldBoomerang.position.set(.02,-.025,.10);m.boomerangHand.add(m.heldBoomerang);}
@@ -242,11 +242,12 @@ function makeBoomerangVisual(level=0){
  const palette=[0xffd12e,0xff8c24,0x37dcff,0xff4fd8],color=palette[Math.min(3,level)];
  const geometry=new THREE.ExtrudeGeometry(shape,{depth:.045,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.012,bevelThickness:.012,curveSegments:12});
  const material=new THREE.MeshStandardMaterial({color,metalness:.25,roughness:.4,emissive:color,emissiveIntensity:.12});
- const root=new THREE.Group(),blade=new THREE.Mesh(geometry,material);blade.rotation.x=-Math.PI/2;root.add(blade);
+ const root=new THREE.Group(),spinner=new THREE.Group();root.add(spinner);
+ const blade=new THREE.Mesh(geometry,material);blade.rotation.x=-Math.PI/2;spinner.add(blade);
  const stripeMat=new THREE.MeshStandardMaterial({color:0xfff2ae,emissive:0xffc846,emissiveIntensity:.25});
  const stripeCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.16,-.075,.052),new THREE.Vector3(-.105,.025,.052),new THREE.Vector3(-.015,.13,.052),new THREE.Vector3(.095,.205,.052),new THREE.Vector3(.19,.10,.052)]);
- const stripe=new THREE.Mesh(new THREE.TubeGeometry(stripeCurve,18,.009,6,false),stripeMat);stripe.rotation.x=-Math.PI/2;root.add(stripe);
- root.userData.spin=blade;return root;
+ const stripe=new THREE.Mesh(new THREE.TubeGeometry(stripeCurve,18,.009,6,false),stripeMat);stripe.rotation.x=-Math.PI/2;spinner.add(stripe);
+ root.userData.spin=spinner;return root;
 }
 function boomerangMonkey(x,z){
  const g=new THREE.Group();
@@ -369,7 +370,7 @@ function render(){const dt=Math.min(clock.getDelta(),.05);if(waveRunning&&!gameO
     else{const direction=delta.normalize();d.mesh.position.add(direction.multiplyScalar(step));d.mesh.rotation.y=Math.atan2(direction.x,direction.z);}
    }
   }
-  if(d.mesh.userData.spin)d.mesh.userData.spin.rotation.z+=dt*18;
+  if(d.mesh.userData.spin)d.mesh.userData.spin.rotation.y+=dt*18;
   return;
  }
  if(!balloons.includes(d.target)){scene.remove(d.mesh);d.dead=true;return;}
