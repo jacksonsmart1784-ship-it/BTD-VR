@@ -1,5 +1,7 @@
 #include "renderer.h"
 #include <android/log.h>
+#include <atomic>
+#include <thread>
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR,"BTD-VR",__VA_ARGS__)
 static void onAppCmd(android_app* app, int32_t cmd) {
     LOGE("Android lifecycle cmd=%d", cmd);
@@ -10,36 +12,32 @@ extern "C" void android_main(android_app* app) {
     LOGE("android_main entered");
     app->onAppCmd=onAppCmd;
     BtdVrRenderer renderer(app);
-    bool quit=false;
-    // Keep Android lifecycle/event processing responsive while initialization and rendering run.
-    while (!quit && !app->destroyRequested) {
-        int fd=0,events=0; void* data=nullptr;
-        int ident=ALooper_pollOnce(0,&fd,&events,&data);
-        if(ident>=0 && data)
-            reinterpret_cast<android_poll_source*>(data)->process(app,reinterpret_cast<android_poll_source*>(data));
-        else break;
-    }
-    LOGE("renderer initialize begin");
-    if (!renderer.Initialize()) {
-        LOGE("Renderer initialization failed; returning cleanly.");
-        return;
-    }
-    LOGE("renderer initialize complete");
-    while(!quit) {
-        int fd=0,events=0; void* data=nullptr;
-        int ident=ALooper_pollOnce(renderer.IsRunning()?0:50,&fd,&events,&data);
-        if(ident>=0 && data)
-            reinterpret_cast<android_poll_source*>(data)->process(app,reinterpret_cast<android_poll_source*>(data));
-        // Drain queued lifecycle events before issuing another OpenXR frame.
-        while(ident>=0 && !app->destroyRequested) {
-            ident=ALooper_pollOnce(0,&fd,&events,&data);
-            if(ident>=0 && data)
-                reinterpret_cast<android_poll_source*>(data)->process(app,reinterpret_cast<android_poll_source*>(data));
-            else break;
+    std::atomic<bool> workerDone{false};
+    std::thread xrWorker([&] {
+        LOGE("XR worker: renderer initialization begins");
+        if (!renderer.Initialize()) {
+            LOGE("XR worker: renderer initialization failed");
+            workerDone.store(true);
+            return;
         }
-        if(app->destroyRequested) quit=true;
-        renderer.PollEvents(&quit);
-        if(!quit && renderer.IsRunning()) renderer.RenderFrame();
+        LOGE("XR worker: renderer initialized");
+        bool quit=false;
+        while(!quit && !app->destroyRequested) {
+            renderer.PollEvents(&quit);
+            if(!quit && renderer.IsRunning()) renderer.RenderFrame();
+            else std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        LOGE("XR worker: exiting");
+        workerDone.store(true);
+    });
+    // Main NativeActivity thread stays responsive to Android lifecycle and input events.
+    while(!app->destroyRequested && !workerDone.load()) {
+        int fd=0,events=0; void* data=nullptr;
+        int ident=ALooper_pollOnce(50,&fd,&events,&data);
+        if(ident>=0 && data)
+            reinterpret_cast<android_poll_source*>(data)->process(app,reinterpret_cast<android_poll_source*>(data));
     }
+    if(app->destroyRequested) LOGE("Activity destroy requested");
+    if(xrWorker.joinable()) xrWorker.join();
     LOGE("android_main exit");
 }
