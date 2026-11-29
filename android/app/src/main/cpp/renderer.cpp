@@ -2,6 +2,7 @@
 #include <android/log.h>
 #include <cstring>
 #include <cmath>
+#include <algorithm>
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR,"BTD-VR",__VA_ARGS__)
 static const char* VS="#version 300 es\nlayout(location=0) in vec3 p; uniform mat4 m; void main(){gl_Position=m*vec4(p,1.0);}";
 static const char* FS="#version 300 es\nprecision mediump float; uniform vec4 c; out vec4 o; void main(){o=c;}";
@@ -46,7 +47,7 @@ void BtdVrRenderer::PollEvents(bool* quit){XrEventDataBuffer e{XR_TYPE_EVENT_DAT
 void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
  uint32_t ix=0;XrSwapchainImageAcquireInfo ac{XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};if(XR_FAILED(xrAcquireSwapchainImage(swapchains_[eye],&ac,&ix)))return;
  XrSwapchainImageWaitInfo wa{XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};wa.timeout=1000000000;XrResult wr;do{wr=xrWaitSwapchainImage(swapchains_[eye],&wa);}while(wr==XR_TIMEOUT_EXPIRED);if(XR_FAILED(wr)){LOGE("xrWaitSwapchainImage failed: %d",wr);return;}
- glBindFramebuffer(GL_FRAMEBUFFER,framebuffer_);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,swapchainImages_[eye][ix].image,0);int w=configViews_[eye].recommendedSwapchainImageRectWidth,h=configViews_[eye].recommendedSwapchainImageRectHeight;glViewport(0,0,w,h);glClearColor(.025f,.035f,.09f,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+ glBindFramebuffer(GL_FRAMEBUFFER,framebuffer_);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,swapchainImages_[eye][ix].image,0);int w=configViews_[eye].recommendedImageRectWidth,h=configViews_[eye].recommendedSwapchainImageRectHeight;glViewport(0,0,w,h);glClearColor(.025f,.035f,.09f,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
  float p[16],vm[16],vp[16];proj(v.fov,.05f,100,p);view(v.pose,vm);mul(p,vm,vp);glUseProgram(program_);
  const float verts[]={-1,-1,-1,1,-1,-1,1,1,-1,-1,1,-1,-1,-1,1,1,-1,1,1,1,1,-1,1,1};const GLushort ids[]={0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,3,2,6,3,6,7,1,5,6,1,6,2,0,3,7,0,7,4};GLuint vao,vbo,ebo;glGenVertexArrays(1,&vao);glGenBuffers(1,&vbo);glGenBuffers(1,&ebo);glBindVertexArray(vao);glBindBuffer(GL_ARRAY_BUFFER,vbo);glBufferData(GL_ARRAY_BUFFER,sizeof(verts),verts,GL_STATIC_DRAW);glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ebo);glBufferData(GL_ELEMENT_ARRAY_BUFFER,sizeof(ids),ids,GL_STATIC_DRAW);glEnableVertexAttribArray(0);glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,12,nullptr);
  auto box=[&](float x,float y,float z,float sx,float sy,float sz,float r,float g,float b){float m[16]={sx,0,0,0,0,sy,0,0,0,0,sz,0,x,y,z,1},mv[16];mul(vp,m,mv);glUniformMatrix4fv(mvpLocation_,1,GL_FALSE,mv);glUniform4f(colorLocation_,r,g,b,1);glDrawElements(GL_TRIANGLES,36,GL_UNSIGNED_SHORT,nullptr);};
