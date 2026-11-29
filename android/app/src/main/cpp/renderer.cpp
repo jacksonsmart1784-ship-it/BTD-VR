@@ -44,26 +44,37 @@ bool BtdVrRenderer::InitInput(){
  strncpy(poseInfo.localizedActionName,"Controller Aim",XR_MAX_LOCALIZED_ACTION_NAME_SIZE-1);
  poseInfo.actionType=XR_ACTION_TYPE_POSE_INPUT;poseInfo.countSubactionPaths=2;poseInfo.subactionPaths=handPaths_;
  if(XR_FAILED(xrCreateAction(actionSet_,&poseInfo,&aimPoseAction_)))return false;
+ XrActionCreateInfo gripInfo{XR_TYPE_ACTION_CREATE_INFO};
+ strncpy(gripInfo.actionName,"grip_pose",XR_MAX_ACTION_NAME_SIZE-1);
+ strncpy(gripInfo.localizedActionName,"Hand Grip Pose",XR_MAX_LOCALIZED_ACTION_NAME_SIZE-1);
+ gripInfo.actionType=XR_ACTION_TYPE_POSE_INPUT;gripInfo.countSubactionPaths=2;gripInfo.subactionPaths=handPaths_;
+ if(XR_FAILED(xrCreateAction(actionSet_,&gripInfo,&gripPoseAction_)))return false;
  XrActionCreateInfo triggerInfo{XR_TYPE_ACTION_CREATE_INFO};
  strncpy(triggerInfo.actionName,"select",XR_MAX_ACTION_NAME_SIZE-1);
  strncpy(triggerInfo.localizedActionName,"Select",XR_MAX_LOCALIZED_ACTION_NAME_SIZE-1);
  triggerInfo.actionType=XR_ACTION_TYPE_FLOAT_INPUT;triggerInfo.countSubactionPaths=2;triggerInfo.subactionPaths=handPaths_;
  if(XR_FAILED(xrCreateAction(actionSet_,&triggerInfo,&triggerAction_)))return false;
- XrPath aimPaths[2]{},triggerPaths[2]{},profile{};
+ XrPath aimPaths[2]{},gripPaths[2]{},triggerPaths[2]{},profile{};
  if(XR_FAILED(xrStringToPath(instance_,"/user/hand/left/input/aim/pose",&aimPaths[0]))||
     XR_FAILED(xrStringToPath(instance_,"/user/hand/right/input/aim/pose",&aimPaths[1]))||
+    XR_FAILED(xrStringToPath(instance_,"/user/hand/left/input/grip/pose",&gripPaths[0]))||
+    XR_FAILED(xrStringToPath(instance_,"/user/hand/right/input/grip/pose",&gripPaths[1]))||
     XR_FAILED(xrStringToPath(instance_,"/user/hand/left/input/trigger/value",&triggerPaths[0]))||
     XR_FAILED(xrStringToPath(instance_,"/user/hand/right/input/trigger/value",&triggerPaths[1]))||
     XR_FAILED(xrStringToPath(instance_,"/interaction_profiles/oculus/touch_controller",&profile)))return false;
- XrActionSuggestedBinding bindings[]={{aimPoseAction_,aimPaths[0]},{aimPoseAction_,aimPaths[1]},{triggerAction_,triggerPaths[0]},{triggerAction_,triggerPaths[1]}};
+ XrActionSuggestedBinding bindings[]={{aimPoseAction_,aimPaths[0]},{aimPoseAction_,aimPaths[1]},
+  {gripPoseAction_,gripPaths[0]},{gripPoseAction_,gripPaths[1]},
+  {triggerAction_,triggerPaths[0]},{triggerAction_,triggerPaths[1]}};
  XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
- suggested.interactionProfile=profile;suggested.countSuggestedBindings=4;suggested.suggestedBindings=bindings;
+ suggested.interactionProfile=profile;suggested.countSuggestedBindings=6;suggested.suggestedBindings=bindings;
  XrResult bindResult=xrSuggestInteractionProfileBindings(instance_,&suggested);
  if(XR_FAILED(bindResult))LOGE("Touch controller bindings unavailable: %d",bindResult);
  for(int i=0;i<2;i++){
   XrActionSpaceCreateInfo spaceInfo{XR_TYPE_ACTION_SPACE_CREATE_INFO};
   spaceInfo.action=aimPoseAction_;spaceInfo.subactionPath=handPaths_[i];spaceInfo.poseInActionSpace=poseIdentity();
   if(XR_FAILED(xrCreateActionSpace(session_,&spaceInfo,&handAimSpaces_[i])))return false;
+  spaceInfo.action=gripPoseAction_;
+  if(XR_FAILED(xrCreateActionSpace(session_,&spaceInfo,&handGripSpaces_[i])))return false;
  }
  XrSessionActionSetsAttachInfo attach{XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO};
  attach.countActionSets=1;attach.actionSets=&actionSet_;
