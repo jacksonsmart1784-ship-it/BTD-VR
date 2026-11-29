@@ -68,12 +68,94 @@ const hide2D=[];
 let renderer,scene,camera,clock,controllers=[],raycaster=new THREE.Raycaster(),ground;
 let cash=250,lives=20,wave=0,placing=false,balloons=[],monkeys=[],darts=[],spawnQueue=0,spawnClock=0,waveRunning=false,gameOver=false;
 let wristCanvas,wristCtx,wristTexture,wristMesh,menuGroup;
+let selectedMonkey=null,upgradePanel=null;
 const path=[[-5,0,-3],[-2,0,-3],[-2,0,0],[1.2,0,0],[1.2,0,3],[4,0,3],[4,0,0],[5.5,0,0]];
 const curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],.05,p[2])));
 function wristUpdate(){if(!wristCtx)return;wristCtx.fillStyle='#10233b';wristCtx.fillRect(0,0,512,192);wristCtx.strokeStyle='#58d9ff';wristCtx.lineWidth=7;wristCtx.strokeRect(5,5,502,182);wristCtx.textAlign='center';wristCtx.font='bold 46px Arial';wristCtx.fillStyle='#ffd84b';wristCtx.fillText('CASH $'+cash,256,76);wristCtx.fillStyle='#ff7777';wristCtx.fillText('LIVES '+lives+'  •  WAVE '+wave,256,145);wristTexture.needsUpdate=true;}
 function status(t){wristUpdate();const el=document.getElementById('vrStatus')||document.createElement('div');el.id='vrStatus';el.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:15;background:#17283ddd;color:white;padding:8px 12px;border-radius:10px;font:bold 15px system-ui';el.textContent=t;if(!el.parentNode)document.body.appendChild(el);setTimeout(()=>{if(el.textContent===t)el.remove();},2200);}
 function labelTex(t){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='white';x.font='bold 44px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,64);return new THREE.CanvasTexture(c);}
 function addButton(label,y,color,action){const b=new THREE.Mesh(new THREE.BoxGeometry(.34,.09,.035),new THREE.MeshStandardMaterial({color}));b.position.set(0,y,.04);b.userData.action=action;menuGroup.add(b);const tx=new THREE.Mesh(new THREE.PlaneGeometry(.31,.075),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true}));tx.position.set(0,y,.065);menuGroup.add(tx);}
+
+function upgradeButton(group,label,y,color,action){
+ const b=new THREE.Mesh(new THREE.BoxGeometry(.86,.15,.055),new THREE.MeshStandardMaterial({color,roughness:.65}));
+ b.position.set(0,y,.07);b.userData.action=action;group.add(b);
+ const tx=new THREE.Mesh(new THREE.PlaneGeometry(.82,.12),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true,depthWrite:false}));
+ tx.position.set(0,y,.102);tx.userData.action=action;group.add(tx);
+}
+function addCatapult(m){
+ const wood=new THREE.MeshStandardMaterial({color:0x875126,roughness:.9});
+ const trim=new THREE.MeshStandardMaterial({color:0xd2a05a,roughness:.75});
+ const metal=new THREE.MeshStandardMaterial({color:0x555b62,metalness:.55,roughness:.4});
+ const cat=new THREE.Group();cat.position.set(0,1.04,-.08);m.model.add(cat);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(.48,.12,.42),wood);base.position.y=.02;cat.add(base);
+ const railL=new THREE.Mesh(new THREE.BoxGeometry(.075,.32,.09),wood);railL.position.set(-.18,.22,0);railL.rotation.z=-.18;cat.add(railL);
+ const railR=railL.clone();railR.position.x=.18;railR.rotation.z=.18;cat.add(railR);
+ const axle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.48,12),metal);axle.rotation.z=Math.PI/2;axle.position.y=.22;cat.add(axle);
+ const cross=new THREE.Mesh(new THREE.BoxGeometry(.43,.065,.08),trim);cross.position.set(0,.35,0);cat.add(cross);
+ const arm=new THREE.Group();arm.position.set(0,.27,-.015);cat.add(arm);
+ const beam=new THREE.Mesh(new THREE.BoxGeometry(.075,.43,.075),wood);beam.position.y=.19;arm.add(beam);
+ const cup=new THREE.Mesh(new THREE.CylinderGeometry(.115,.09,.07,12),trim);cup.position.set(0,.42,0);arm.add(cup);
+ const cupInset=new THREE.Mesh(new THREE.CylinderGeometry(.075,.065,.012,12),wood);cupInset.position.set(0,.46,0);arm.add(cupInset);
+ const counter=new THREE.Mesh(new THREE.BoxGeometry(.2,.09,.11),trim);counter.position.set(0,-.035,.02);arm.add(counter);
+ m.catapult=cat;m.catapultArm=arm;
+}
+function makeSpikeBallProjectile(size=1){
+ const spikeBall=new THREE.Group();
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.115,14,12),new THREE.MeshStandardMaterial({color:0x333941,roughness:.78}));
+ spikeBall.add(core);
+ const spikeMat=new THREE.MeshStandardMaterial({color:0xd7dce2,metalness:.3,roughness:.48});
+ const directions=[
+  [1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1],
+  [.7,.7,0],[-.7,.7,0],[.7,-.7,0],[-.7,-.7,0],
+  [.7,0,.7],[-.7,0,.7],[.7,0,-.7],[-.7,0,-.7],
+  [0,.7,.7],[0,-.7,.7],[0,.7,-.7],[0,-.7,-.7]
+ ];
+ directions.forEach(v=>{
+  const dir=new THREE.Vector3(v[0],v[1],v[2]).normalize();
+  const spike=new THREE.Mesh(new THREE.ConeGeometry(.035,.14,7),spikeMat);
+  spike.position.copy(dir.clone().multiplyScalar(.145));
+  spike.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+  spikeBall.add(spike);
+ });
+ spikeBall.scale.setScalar(size);
+ return spikeBall;
+}
+function showUpgradeMenu(m){
+ if(upgradePanel)scene.remove(upgradePanel);
+ selectedMonkey=m;
+ const panel=new THREE.Group();
+ const bg=new THREE.Mesh(new THREE.BoxGeometry(1.04,.91,.07),new THREE.MeshStandardMaterial({color:0x14243a,roughness:.85}));
+ panel.add(bg);
+ const title=m.ultra?'ULTRA JUGGERNAUT':m.spike?'SPIKE-A-PULT':'DART MONKEY';
+ const titleMesh=new THREE.Mesh(new THREE.PlaneGeometry(.92,.14),new THREE.MeshBasicMaterial({map:labelTex(title),transparent:true,depthWrite:false}));
+ titleMesh.position.set(0,.34,.045);panel.add(titleMesh);
+ if(!m.sharp){
+  upgradeButton(panel,'SHARPER DARTS  $100',.12,0x2866c7,()=>{
+   if(cash<100){status('Need $100 for Sharper Darts');return;}
+   cash-=100;m.sharp=true;m.damage=2;status('Sharper Darts purchased');showUpgradeMenu(m);
+  });
+ }else if(!m.spike){
+  upgradeButton(panel,'SPIKE-A-PULT  $500',.12,0x9b642d,()=>{
+   if(cash<500){status('Need $500 for Spike-a-pult');return;}
+   cash-=500;m.spike=true;m.damage=3;m.range=6.0;addCatapult(m);status('Spike-a-pult purchased');showUpgradeMenu(m);
+  });
+ }else if(!m.ultra){
+  upgradeButton(panel,'ULTRA JUGGERNAUT  $1000',.12,0x9a3e27,()=>{
+   if(cash<1000){status('Need $1000 for Ultra Juggernaut');return;}
+   cash-=1000;m.ultra=true;m.range=7.0;m.catapult.scale.setScalar(1.65);status('ULTRA JUGGERNAUT!');showUpgradeMenu(m);
+  });
+ }else{
+  const maxText=new THREE.Mesh(new THREE.PlaneGeometry(.82,.12),new THREE.MeshBasicMaterial({map:labelTex('FULLY UPGRADED'),transparent:true,depthWrite:false}));
+  maxText.position.set(0,.12,.09);panel.add(maxText);
+ }
+ upgradeButton(panel,'CLOSE',-.20,0x555f70,()=>{
+  scene.remove(panel);if(upgradePanel===panel)upgradePanel=null;selectedMonkey=null;
+ });
+ panel.position.set(m.x,1.62,m.z+.45);
+ if(camera)panel.lookAt(camera.position);
+ scene.add(panel);upgradePanel=panel;
+}
+
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd7ff);
  camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,70);
@@ -105,7 +187,9 @@ function monkey(x,z){
  function makeArm(side){const pivot=new THREE.Group();pivot.position.set(side*.17,.62,0);const arm=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),brown);arm.position.set(side*.035,-.13,.025);arm.scale.set(.72,1.45,.72);pivot.add(arm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),tan);hand.position.set(side*.055,-.255,.05);pivot.add(hand);g.add(pivot);return pivot;}
  const armL=makeArm(-1),armR=makeArm(1);
  g.position.set(x,0,z);scene.add(g);
- monkeys.push({x,z,model:g,body,head,armL,armR,range:4.5,cool:0,throw:0,phase:monkeys.length*.83});
+ const m={x,z,model:g,body,head,armL,armR,range:4.5,cool:0,throw:0,phase:monkeys.length*.83,sharp:false,spike:false,ultra:false,damage:1,catapult:null,catapultArm:null};
+ g.traverse(o=>{if(o.isMesh)o.userData.monkey=m;});
+ monkeys.push(m);
 }
 function makeDartProjectile(){
  const dart=new THREE.Group();
@@ -120,8 +204,24 @@ function makeDartProjectile(){
 }
 function makeBalloon(){const tier=Math.min(4,Math.floor((wave-1)/2));const color=[0xff3856,0x45aaff,0xffdd44,0x7dff77,0xff8a34][tier];const b=new THREE.Mesh(new THREE.SphereGeometry(.28,20,16),new THREE.MeshStandardMaterial({color}));b.position.copy(curve.getPoint(0));b.position.y=.55;b.userData={progress:0,speed:.12+wave*.008,hp:tier===0?1:tier===1?2:1+Math.floor((wave-1)/4),reward:5};scene.add(b);balloons.push(b);}
 function startWave(){if(gameOver){status('Game over — use RESET');return;}if(waveRunning){status('Wave active');return;}wave++;spawnQueue=5+wave*2;spawnClock=0;waveRunning=true;status('Wave '+wave+' started');}
-function resetGame(){cash=250;lives=20;wave=0;placing=false;waveRunning=false;gameOver=false;spawnQueue=0;spawnClock=0;balloons.forEach(b=>scene.remove(b));balloons=[];darts.forEach(d=>scene.remove(d.mesh));darts=[];monkeys.forEach(m=>scene.remove(m.model));monkeys=[];status('Reset — build then start wave');}
-function select(c){const rot=new THREE.Matrix4().extractRotation(c.matrixWorld);raycaster.ray.origin.setFromMatrixPosition(c.matrixWorld);raycaster.ray.direction.set(0,0,-1).applyMatrix4(rot);for(const hit of raycaster.intersectObjects(scene.children,true)){if(hit.object.userData.action){hit.object.userData.action();return;}}if(placing&&!gameOver){const hit=raycaster.intersectObject(ground,false)[0];if(hit){if(cash>=150&&!monkeys.some(m=>Math.hypot(m.x-hit.point.x,m.z-hit.point.z)<1)){monkey(hit.point.x,hit.point.z);cash-=150;placing=false;status('Dart Monkey placed');}else status('Too close or not enough cash');}}}
+function resetGame(){cash=250;lives=20;wave=0;placing=false;waveRunning=false;gameOver=false;spawnQueue=0;spawnClock=0;balloons.forEach(b=>scene.remove(b));balloons=[];darts.forEach(d=>scene.remove(d.mesh));darts=[];monkeys.forEach(m=>scene.remove(m.model));monkeys=[];if(upgradePanel){scene.remove(upgradePanel);upgradePanel=null;selectedMonkey=null;}status('Reset — build then start wave');}
+function select(c){
+ const rot=new THREE.Matrix4().extractRotation(c.matrixWorld);
+ raycaster.ray.origin.setFromMatrixPosition(c.matrixWorld);
+ raycaster.ray.direction.set(0,0,-1).applyMatrix4(rot);
+ for(const hit of raycaster.intersectObjects(scene.children,true)){
+  if(hit.object.userData.action){hit.object.userData.action();return;}
+  if(hit.object.userData.monkey){showUpgradeMenu(hit.object.userData.monkey);return;}
+ }
+ if(placing&&!gameOver){
+  const hit=raycaster.intersectObject(ground,false)[0];
+  if(hit){
+   if(cash>=150&&!monkeys.some(m=>Math.hypot(m.x-hit.point.x,m.z-hit.point.z)<1)){
+    monkey(hit.point.x,hit.point.z);cash-=150;placing=false;status('Dart Monkey placed');
+   }else status('Too close or not enough cash');
+  }
+ }
+}
 function render(boardUpdate){const dt=Math.min(clock.getDelta(),.05);if(waveRunning&&!gameOver){spawnClock-=dt;if(spawnQueue>0&&spawnClock<=0){makeBalloon();spawnQueue--;spawnClock=.65;}balloons.forEach(b=>{b.userData.progress+=dt*b.userData.speed;const t=Math.min(b.userData.progress,1);b.position.copy(curve.getPoint(t));b.position.y=.55;if(t>=1){scene.remove(b);b.userData.escaped=true;lives--;status('Balloon escaped -1 life');}});balloons=balloons.filter(b=>!b.userData.escaped);monkeys.forEach(m=>{
  const targets=balloons.filter(b=>Math.hypot(m.x-b.position.x,m.z-b.position.z)<=m.range);
  const target=targets.sort((a,b)=>Math.hypot(m.x-a.position.x,m.z-a.position.z)-Math.hypot(m.x-b.position.x,m.z-b.position.z))[0];
@@ -133,12 +233,15 @@ function render(boardUpdate){const dt=Math.min(clock.getDelta(),.05);if(waveRunn
  }
  m.cool-=dt;
  if(m.cool<=0&&target){
-  const d=makeDartProjectile();d.position.set(m.x,.88,m.z+.02);
+  const d=m.spike?makeSpikeBallProjectile(m.ultra?1.65:1):makeDartProjectile();
+  d.position.set(m.x,m.spike?1.30:.88,m.z+.02);
   const direction=target.position.clone().sub(d.position).normalize();
   d.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);
-  scene.add(d);darts.push({mesh:d,target,speed:9});m.throw=.24;m.cool=.65;
+  scene.add(d);
+  darts.push({mesh:d,target,speed:m.spike?(m.ultra?7.5:6.5):9,damage:m.damage});
+  m.throw=.30;m.cool=m.spike?.95:.65;
  }
-});darts.forEach(d=>{if(!balloons.includes(d.target)){scene.remove(d.mesh);d.dead=true;return;}const delta=d.target.position.clone().sub(d.mesh.position),dist=delta.length(),step=d.speed*dt;if(dist<=step+.13){scene.remove(d.mesh);d.dead=true;d.target.userData.hp--;if(d.target.userData.hp<=0){scene.remove(d.target);d.target.userData.popped=true;cash+=5;status('POP +$5');}}else{const direction=delta.normalize();d.mesh.position.add(direction.multiplyScalar(step));d.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);}});darts=darts.filter(d=>!d.dead);balloons=balloons.filter(b=>!b.userData.popped);if(lives<=0){gameOver=true;waveRunning=false;status('YOU LOST — RESET GAME');}if(spawnQueue===0&&balloons.length===0&&waveRunning&&!gameOver){waveRunning=false;cash+=15;status('Wave cleared +$15');}}monkeys.forEach(m=>{const t=clock.elapsedTime+m.phase;m.body.position.y=.48+Math.sin(t*5)*.025;m.head.rotation.y=Math.sin(t*2.2)*.16;m.armL.rotation.z=-.22+Math.sin(t*4)*.12;if(m.throw>0){const flick=Math.sin((m.throw/.24)*Math.PI);m.armR.rotation.z=-.28-flick*1.15;m.throw=Math.max(0,m.throw-dt);}else{m.armR.rotation.z=-.28+Math.sin(t*4)*.1;}});boardUpdate();wristUpdate();renderer.render(scene,camera);}
+});darts.forEach(d=>{if(!balloons.includes(d.target)){scene.remove(d.mesh);d.dead=true;return;}const delta=d.target.position.clone().sub(d.mesh.position),dist=delta.length(),step=d.speed*dt;if(dist<=step+.13){scene.remove(d.mesh);d.dead=true;d.target.userData.hp-=d.damage||1;if(d.target.userData.hp<=0){scene.remove(d.target);d.target.userData.popped=true;cash+=5;status('POP +$5');}}else{const direction=delta.normalize();d.mesh.position.add(direction.multiplyScalar(step));d.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);}});darts=darts.filter(d=>!d.dead);balloons=balloons.filter(b=>!b.userData.popped);if(lives<=0){gameOver=true;waveRunning=false;status('YOU LOST — RESET GAME');}if(spawnQueue===0&&balloons.length===0&&waveRunning&&!gameOver){waveRunning=false;cash+=15;status('Wave cleared +$15');}}monkeys.forEach(m=>{const t=clock.elapsedTime+m.phase;m.body.position.y=.48+Math.sin(t*5)*.025;m.head.rotation.y=Math.sin(t*2.2)*.16;m.armL.rotation.z=-.22+Math.sin(t*4)*.12;if(m.throw>0){const flick=Math.sin((m.throw/.30)*Math.PI);m.armR.rotation.z=-.28-flick*1.15;if(m.catapultArm)m.catapultArm.rotation.z=-flick*.95;m.throw=Math.max(0,m.throw-dt);}else{m.armR.rotation.z=-.28+Math.sin(t*4)*.1;if(m.catapultArm)m.catapultArm.rotation.z=Math.sin(t*2.5)*.035;}});if(upgradePanel&&camera){const viewer=new THREE.Vector3();camera.getWorldPosition(viewer);upgradePanel.lookAt(viewer);}boardUpdate();wristUpdate();renderer.render(scene,camera);}
 async function launchVR(){try{if(!navigator.xr){status('This launcher does not expose WebXR. Open in Quest Browser to enter VR.');return;}if(!renderer)init();const supported=await navigator.xr.isSessionSupported('immersive-vr');if(!supported){status('Immersive VR is not supported here. Use Quest Browser.');return;}const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(session);btn.style.display='none';exit.style.display='none';const s=renderer.xr.getSession();s.addEventListener('end',()=>{renderer.setAnimationLoop(()=>render(()=>{}));btn.style.display='block';});status('VR active — wrist menu controls');}catch(err){status('VR launch needs headset/browser permission: '+(err.message||err));}}
 btn.addEventListener('click',launchVR);
 // Attempt immersive launch on app startup; WebXR may require a user gesture, so the button remains as fallback.\n
