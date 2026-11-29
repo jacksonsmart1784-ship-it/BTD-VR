@@ -280,28 +280,30 @@ bool BtdVrRenderer::CreateGeometry(){
  glEnableVertexAttribArray(0);glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,3*sizeof(float),nullptr);
  glBindVertexArray(0);return glGetError()==GL_NO_ERROR;
 }
-static uint16_t glyphPattern(char c){
-#define GLYPH(a,b,c1,d,e) uint16_t(((a)<<12)|((b)<<9)|((c1)<<6)|((d)<<3)|(e))
+static uint64_t glyphPattern(char c){
+#define GLYPH(a,b,c1,d,e,f,g) ((uint64_t(a)<<30)|(uint64_t(b)<<25)|(uint64_t(c1)<<20)|(uint64_t(d)<<15)|(uint64_t(e)<<10)|(uint64_t(f)<<5)|uint64_t(g))
  switch(c){
- case 'A':return GLYPH(2,5,7,5,5);case 'B':return GLYPH(6,5,6,5,6);
- case 'C':return GLYPH(3,4,4,4,3);case 'D':return GLYPH(6,5,5,5,6);
- case 'E':return GLYPH(7,4,6,4,7);case 'F':return GLYPH(7,4,6,4,4);
- case 'G':return GLYPH(3,4,5,5,3);case 'H':return GLYPH(5,5,7,5,5);
- case 'I':return GLYPH(7,2,2,2,7);case 'J':return GLYPH(1,1,1,5,2);
- case 'K':return GLYPH(5,5,6,5,5);case 'L':return GLYPH(4,4,4,4,7);
- case 'M':return GLYPH(5,7,7,5,5);case 'N':return GLYPH(5,7,7,7,5);
- case 'O':return GLYPH(2,5,5,5,2);case 'P':return GLYPH(6,5,6,4,4);
- case 'Q':return GLYPH(2,5,5,7,3);case 'R':return GLYPH(6,5,6,5,5);
- case 'S':return GLYPH(3,4,2,1,6);case 'T':return GLYPH(7,2,2,2,2);
- case 'U':return GLYPH(5,5,5,5,7);case 'V':return GLYPH(5,5,5,5,2);
- case 'W':return GLYPH(5,5,7,7,5);case 'X':return GLYPH(5,5,2,5,5);
- case 'Y':return GLYPH(5,5,2,2,2);case 'Z':return GLYPH(7,1,2,4,7);
- case '-':return GLYPH(0,0,7,0,0);case '0':return GLYPH(7,5,5,5,7);
- case '1':return GLYPH(2,6,2,2,7);case '2':return GLYPH(6,1,2,4,7);
- case '3':return GLYPH(6,1,2,1,6);case '4':return GLYPH(5,5,7,1,1);
- case '5':return GLYPH(7,4,6,1,6);case '6':return GLYPH(3,4,6,5,2);
- case '7':return GLYPH(7,1,2,2,2);case '8':return GLYPH(2,5,2,5,2);
- case '9':return GLYPH(2,5,3,1,6);default:return 0;
+ case 'A':return GLYPH(14,17,17,31,17,17,17);case 'B':return GLYPH(30,17,17,30,17,17,30);
+ case 'C':return GLYPH(14,17,16,16,16,17,14);case 'D':return GLYPH(30,17,17,17,17,17,30);
+ case 'E':return GLYPH(31,16,16,30,16,16,31);case 'F':return GLYPH(31,16,16,30,16,16,16);
+ case 'G':return GLYPH(14,17,16,23,17,17,15);case 'H':return GLYPH(17,17,17,31,17,17,17);
+ case 'I':return GLYPH(14,4,4,4,4,4,14);case 'J':return GLYPH(7,2,2,2,18,18,12);
+ case 'K':return GLYPH(17,18,20,24,20,18,17);case 'L':return GLYPH(16,16,16,16,16,16,31);
+ case 'M':return GLYPH(17,27,21,21,17,17,17);case 'N':return GLYPH(17,25,21,19,17,17,17);
+ case 'O':return GLYPH(14,17,17,17,17,17,14);case 'P':return GLYPH(30,17,17,30,16,16,16);
+ case 'Q':return GLYPH(14,17,17,17,21,18,13);case 'R':return GLYPH(30,17,17,30,20,18,17);
+ case 'S':return GLYPH(15,16,16,14,1,1,30);case 'T':return GLYPH(31,4,4,4,4,4,4);
+ case 'U':return GLYPH(17,17,17,17,17,17,14);case 'V':return GLYPH(17,17,17,17,17,10,4);
+ case 'W':return GLYPH(17,17,17,21,21,21,10);case 'X':return GLYPH(17,17,10,4,10,17,17);
+ case 'Y':return GLYPH(17,17,10,4,4,4,4);case 'Z':return GLYPH(31,1,2,4,8,16,31);
+ case '-':return GLYPH(0,0,0,31,0,0,0);case '0':return GLYPH(14,17,19,21,25,17,14);
+ case '1':return GLYPH(4,12,4,4,4,4,14);case '2':return GLYPH(14,17,1,2,4,8,31);
+ case '3':return GLYPH(30,1,1,14,1,1,30);case '4':return GLYPH(2,6,10,18,31,2,2);
+ case '5':return GLYPH(31,16,16,30,1,1,30);case '6':return GLYPH(14,16,16,30,17,17,14);
+ case '7':return GLYPH(31,1,2,4,8,8,8);case '8':return GLYPH(14,17,17,14,17,17,14);
+ case '9':return GLYPH(14,17,17,15,1,1,14);case ':':return GLYPH(0,4,4,0,4,4,0);
+ case '/':return GLYPH(1,2,2,4,8,8,16);case '$':return GLYPH(4,15,20,14,5,30,4);
+ default:return 0;
  }
 #undef GLYPH
 }
@@ -364,29 +366,26 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
   ball(x+.09f,-.09f,z+.225f,.035f,.045f,.025f,.04f,.04f,.05f);
  }
  // Bloons float along the road at different points in a slow moving parade.
- const float route[][2]={{-4.0f,-5.7f},{-1.8f,-5.7f},{-1.35f,-4.55f},{-.15f,-3.55f},{.95f,-4.55f},{-.05f,-5.55f},{-1.15f,-6.55f},{-2.25f,-7.55f},{-3.25f,-6.55f}};
  const int routeCount=9;
  for(int i=0;i<6;i++){
   float speed=balloonMotion_?(balloonSlow_?.025f:.055f):0.0f;
   float q=fmodf(visualTime_*speed+float(i)*.14f,1.0f)*(routeCount-1);
   int seg=static_cast<int>(q);float blend=q-float(seg);
-  float x=route[seg][0]+(route[seg+1][0]-route[seg][0])*blend;
-  float z=route[seg][1]+(route[seg+1][1]-route[seg][1])*blend;
+  float x=kRoute[seg][0]+(kRoute[seg+1][0]-kRoute[seg][0])*blend;
+  float z=kRoute[seg][1]+(kRoute[seg+1][1]-kRoute[seg][1])*blend;
   const float colors[4][3]={{.92f,.12f,.16f},{.12f,.35f,.95f},{.96f,.78f,.10f},{.12f,.78f,.28f}};
   const float* c=colors[i%4];ball(x,-.55f,z,.16f,.20f,.16f,c[0],c[1],c[2]);
   tube(x,-.78f,z,.025f,.08f,.025f,.78f,.78f,.80f);
  }
- // Interactive menu panel. Controller aim rays highlight buttons; trigger presses activate them.
- box(0,.30f,-2.45f,1.95f,1.05f,.07f,.035f,.065f,.15f);
- box(0,.98f,-2.36f,1.55f,.045f,.035f,.95f,.65f,.12f);
+ // Clean 5x7 text and responsive buttons.
  auto drawText=[&](const char* str,float cx,float cy,float z,float px,float r,float g,float b){
-  std::vector<float> verts;size_t len=strlen(str);float total=(len?float(len*4-1):0)*px;float start=cx-total*.5f;
+  std::vector<float> verts;size_t len=strlen(str);float total=(len?float(len*6-1):0)*px;float start=cx-total*.5f;
   for(size_t n=0;n<len;n++){
-   char ch=str[n];if(ch>='a'&&ch<='z')ch=char(ch-'a'+'A');uint16_t pat=glyphPattern(ch);
-   for(int row=0;row<5;row++)for(int col=0;col<3;col++){
-    int shift=(4-row)*3+(2-col);if(((pat>>shift)&1u)==0)continue;
-    float x0=start+float(n*4+col)*px,y0=cy+(2-row)*px;
-    float l=x0-px*.42f,rr=x0+px*.42f,bot=y0-px*.42f,top=y0+px*.42f;
+   char ch=str[n];if(ch>='a'&&ch<='z')ch=char(ch-'a'+'A');uint64_t pat=glyphPattern(ch);
+   for(int row=0;row<7;row++)for(int col=0;col<5;col++){
+    int shift=(6-row)*5+(4-col);if(((pat>>shift)&1ull)==0)continue;
+    float x0=start+float(n*6+col)*px,y0=cy+(3-row)*px;
+    float l=x0-px*.44f,rr=x0+px*.44f,bot=y0-px*.44f,top=y0+px*.44f;
     verts.insert(verts.end(),{l,bot,z,rr,bot,z,rr,top,z,l,bot,z,rr,top,z,l,top,z});
    }
   }
@@ -397,29 +396,64 @@ void BtdVrRenderer::DrawEye(uint32_t eye,const XrView& v){
  };
  auto button=[&](int id,float y,const char* label,float px){
   bool hot=hoveredButton_==id;
-  box(0,y,-2.35f,1.30f,.18f,.035f,hot?.95f:.12f,hot?.76f:.48f,hot?.20f:.84f);
+  box(0,y,-2.35f,1.30f,.17f,.035f,hot?.96f:.12f,hot?.74f:.48f,hot?.19f:.84f);
   drawText(label,0,y,-2.255f,px,1,1,1);
  };
- if(menuPage_==MenuPage::Main){
-  drawText("BTD-VR",0,.72f,-2.265f,.060f,1.0f,.83f,.24f);
-  drawText(selectedMap_==0?"GREEN MAP":"DESERT MAP",0,.47f,-2.265f,.026f,.73f,.84f,.96f);
-  button(0,.28f,"START GAME",.030f);button(1,-.12f,"MAP SELECT",.030f);button(2,-.52f,"SETTINGS",.030f);
-  drawText("POINT AND PRESS TRIGGER",0,-.88f,-2.265f,.020f,.75f,.82f,.92f);
- }else if(menuPage_==MenuPage::MapSelect){
-  drawText("MAP SELECT",0,.72f,-2.265f,.048f,1.0f,.83f,.24f);
-  drawText("CHOOSE YOUR MAP",0,.47f,-2.265f,.026f,.73f,.84f,.96f);
-  button(0,.28f,"GREEN MAP",.032f);button(1,-.12f,"DESERT MAP",.032f);button(2,-.52f,"BACK",.034f);
- }else if(menuPage_==MenuPage::Settings){
-  drawText("SETTINGS",0,.72f,-2.265f,.052f,1.0f,.83f,.24f);
-  drawText("GAME OPTIONS",0,.47f,-2.265f,.026f,.73f,.84f,.96f);
-  button(0,.28f,balloonMotion_?"MOTION ON":"MOTION OFF",.030f);
-  button(1,-.12f,balloonSlow_?"SPEED SLOW":"SPEED FAST",.030f);
-  button(2,-.52f,"BACK",.034f);
+ if(menuPage_!=MenuPage::Playing||gameOver_){
+  box(0,.30f,-2.45f,1.95f,1.05f,.07f,.035f,.065f,.15f);
+  box(0,.98f,-2.36f,1.55f,.045f,.035f,.95f,.65f,.12f);
+  if(menuPage_==MenuPage::Main){
+   drawText("BTD-VR",0,.72f,-2.265f,.052f,1.0f,.83f,.24f);
+   drawText(selectedMap_==0?"GREEN MAP":"DESERT MAP",0,.47f,-2.265f,.027f,.73f,.84f,.96f);
+   button(0,.28f,"START GAME",.026f);button(1,-.12f,"MAP SELECT",.026f);button(2,-.52f,"SETTINGS",.026f);
+   drawText("POINT AND PRESS TRIGGER",0,-.88f,-2.265f,.018f,.75f,.82f,.92f);
+  }else if(menuPage_==MenuPage::MapSelect){
+   drawText("MAP SELECT",0,.72f,-2.265f,.050f,1.0f,.83f,.24f);
+   drawText("CHOOSE YOUR MAP",0,.47f,-2.265f,.027f,.73f,.84f,.96f);
+   button(0,.28f,"GREEN MAP",.028f);button(1,-.12f,"DESERT MAP",.028f);button(2,-.52f,"BACK",.030f);
+  }else if(menuPage_==MenuPage::Settings){
+   drawText("SETTINGS",0,.72f,-2.265f,.052f,1.0f,.83f,.24f);
+   drawText("GAME OPTIONS",0,.47f,-2.265f,.027f,.73f,.84f,.96f);
+   button(0,.28f,balloonMotion_?"MOTION ON":"MOTION OFF",.025f);
+   button(1,-.12f,balloonSlow_?"SPEED SLOW":"SPEED FAST",.025f);
+   button(2,-.52f,"BACK",.030f);
+  }else{
+   drawText("GAME OVER",0,.72f,-2.265f,.050f,1,.35f,.28f);
+   drawText("FINAL WAVE",0,.47f,-2.265f,.027f,.8f,.85f,.95f);
+   button(0,-.52f,"MAIN MENU",.026f);
+  }
  }else{
-  drawText("WAVE 1",0,.72f,-2.265f,.060f,1.0f,.83f,.24f);
-  drawText("GAME RUNNING",0,.47f,-2.265f,.030f,.73f,.92f,.72f);
-  drawText("BLOONS FOLLOW THE PATH",0,.15f,-2.265f,.020f,.86f,.86f,.90f);
-  button(0,-.52f,"MAIN MENU",.032f);
+  button(0,.95f,"MAIN MENU",.022f);
+  if(waveSpawned_>=waveTotal_&&bloons_.empty()&&!gameOver_)
+   drawText("WAVE CLEARED",0,.68f,-2.265f,.026f,.5f,1,.5f);
+ }
+ // Visible low-poly hands follow the Quest controller grip poses.
+ for(int hand=0;hand<2;hand++)if(handGripActive_[hand]){
+  const XrPosef& hp=handGripPoses_[hand];
+  auto offset=[&](float x,float y,float z){
+   XrVector3f v0=rotateByQuaternion(hp.orientation,{x,y,z});
+   return XrVector3f{hp.position.x+v0.x,hp.position.y+v0.y,hp.position.z+v0.z};
+  };
+  ball(hp.position.x,hp.position.y,hp.position.z,.075f,.045f,.095f,.78f,.53f,.36f);
+  XrVector3f cuff=offset(0,0,.075f);ball(cuff.x,cuff.y,cuff.z,.075f,.045f,.045f,.12f,.28f,.62f);
+  for(int finger=0;finger<4;finger++){
+   float fx=(float(finger)-1.5f)*.034f;
+   XrVector3f a0=offset(fx,.018f,-.065f),a1=offset(fx,.020f,-.125f);
+   ball(a0.x,a0.y,a0.z,.019f,.019f,.040f,.86f,.64f,.46f);
+   ball(a1.x,a1.y,a1.z,.016f,.016f,.034f,.86f,.64f,.46f);
+  }
+  XrVector3f thumb=offset(hand==0?-.085f:.085f,-.005f,-.005f);
+  ball(thumb.x,thumb.y,thumb.z,.024f,.024f,.055f,.86f,.64f,.46f);
+ }
+ // Wrist-mounted status panel: it follows the left controller grip location.
+ if(menuPage_==MenuPage::Playing&&handGripActive_[0]){
+  const XrPosef& wrist=handGripPoses_[0];
+  XrVector3f hudPos=rotateByQuaternion(wrist.orientation,{0,.17f,-.16f});
+  float hx=wrist.position.x+hudPos.x,hy=wrist.position.y+hudPos.y,hz=wrist.position.z+hudPos.z;
+  box(hx,hy,hz,.49f,.235f,.035f,.025f,.055f,.12f);
+  drawText(("CASH "+std::to_string(cash_)).c_str(),hx,hy+.125f,hz-.04f,.018f,.98f,.84f,.30f);
+  drawText(("LIVES "+std::to_string(lives_)).c_str(),hx,hy+.035f,hz-.04f,.018f,.45f,1,.52f);
+  drawText(("WAVE "+std::to_string(wave_)).c_str(),hx,hy-.055f,hz-.04f,.018f,.55f,.78f,1);
  }
  glBindFramebuffer(GL_FRAMEBUFFER,0);
  XrSwapchainImageReleaseInfo re{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};xrReleaseSwapchainImage(swapchains_[eye],&re);
