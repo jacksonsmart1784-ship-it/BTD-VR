@@ -299,7 +299,7 @@ function makeDartProjectile(){
  const finB=new THREE.Mesh(new THREE.BoxGeometry(.012,.075,.065),featherMat);finB.position.z=.105;dart.add(finB);
  return dart;
 }
-function makeBalloon(){const tier=Math.min(4,Math.floor((wave-1)/2));const color=[0xff3856,0x45aaff,0xffdd44,0x7dff77,0xff8a34][tier];const b=new THREE.Mesh(new THREE.SphereGeometry(.28,20,16),new THREE.MeshStandardMaterial({color}));b.position.copy(curve.getPoint(0));b.position.y=.55;b.userData={progress:0,speed:.12+wave*.008,hp:tier===0?1:tier===1?2:1+Math.floor((wave-1)/4),reward:5};scene.add(b);balloons.push(b);}
+function makeBalloon(){const tier=Math.min(4,Math.floor((wave-1)/2));const color=[0xff3856,0x45aaff,0xffdd44,0x7dff77,0xff8a34][tier];const b=new THREE.Mesh(new THREE.SphereGeometry(.28,20,16),new THREE.MeshStandardMaterial({color}));b.position.copy(curve.getPoint(0));b.position.y=.55;b.userData={progress:0,colorTier:tier,speed:.12+wave*.008+tier*.025,hp:tier+1,reward:5};scene.add(b);balloons.push(b);}
 function startWave(){if(gameOver){status('Game over — use RESET');return;}if(waveRunning){status('Wave active');return;}wave++;spawnQueue=5+wave*2;spawnClock=0;waveRunning=true;status('Wave '+wave+' started');}
 function resetGame(){cash=250;lives=20;wave=0;placing=false;placingType=null;showMainMonkeyMenu();waveRunning=false;gameOver=false;spawnQueue=0;spawnClock=0;balloons.forEach(b=>scene.remove(b));balloons=[];darts.forEach(d=>scene.remove(d.mesh));darts=[];monkeys.forEach(m=>scene.remove(m.model));monkeys=[];if(upgradePanel){scene.remove(upgradePanel);upgradePanel=null;selectedMonkey=null;}status('Reset — build then start wave');}
 function select(c){
