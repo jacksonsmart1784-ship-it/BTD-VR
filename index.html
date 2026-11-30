@@ -239,7 +239,7 @@ function addButton(label,y,color,action,group=mainMenuGroup){
  const hit=addHitTarget(group,.55,.105,0,y,.095,action);addMenuHover(hit,[b,tx]);return tx;
 }
 function upgradeButton(group,label,y,color,action){
- const b=new THREE.Mesh(new THREE.BoxGeometry(.86,.15,.055),new THREE.MeshStandardMaterial({color,roughness:.65}));
+ const b=new THREE.Mesh(roundedMenuGeometry(.86,.15,.055,.065),new THREE.MeshStandardMaterial({color,roughness:.65}));
  b.position.set(0,y,.07);b.userData.action=action;group.add(b);
  const tx=new THREE.Mesh(new THREE.PlaneGeometry(.82,.12),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
  tx.position.set(0,y,.102);tx.userData.action=action;group.add(tx);
@@ -480,8 +480,16 @@ function rebuildEngineerSentries(m){
   const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.28,10),new THREE.MeshStandardMaterial({color:0xb6c1c8,metalness:.45,roughness:.3}));barrel.rotation.x=Math.PI/2;barrel.position.set(x,.31,-.32);m.turretGroup.add(barrel);
  }
 }
-function monkeyUpgradeBox(width,height,depth,radius=Math.min(width,height)*.20){
- return roundedMenuGeometry(width,height,depth,Math.max(.004,Math.min(radius,width*.32,height*.32)));
+function monkeyUpgradeBox(width,height,depth,radius=Math.min(width,height)*.36){
+ const r=Math.max(.006,Math.min(radius,width*.46,height*.46,depth*.46));
+ const shape=new THREE.Shape(),hw=width/2,hh=height/2;
+ shape.moveTo(-hw+r,-hh);shape.lineTo(hw-r,-hh);shape.quadraticCurveTo(hw,-hh,hw,-hh+r);
+ shape.lineTo(hw,hh-r);shape.quadraticCurveTo(hw,hh,hw-r,hh);
+ shape.lineTo(-hw+r,hh);shape.quadraticCurveTo(-hw,hh,-hw,hh-r);
+ shape.lineTo(-hw,-hh+r);shape.quadraticCurveTo(-hw,-hh,-hw+r,-hh);
+ shape.closePath();
+ const geometry=new THREE.ExtrudeGeometry(shape,{depth:depth,bevelEnabled:true,bevelSegments:6,bevelThickness:Math.min(.009,depth*.22),bevelSize:Math.min(.008,r*.22),curveSegments:18});
+ geometry.translate(0,0,-depth/2);return geometry;
 }
 function queueMonkeyEvolutionPart(m,mesh,duration=.42){
  const targetScale=mesh.scale.clone(),targetPosition=mesh.position.clone();
@@ -615,8 +623,8 @@ function applyTowerPathUpgrade(m,pathIndex){
 }
 function showUpgradeMenu(m){
  if(upgradePanel)scene.remove(upgradePanel);selectedMonkey=m;m.pathLevels=m.pathLevels||[0,0,0];
- const panel=new THREE.Group(),bg=new THREE.Mesh(new THREE.BoxGeometry(1.28,1.46,.065),new THREE.MeshStandardMaterial({color:0x101e32,roughness:.62,metalness:.16}));
- panel.add(bg);
+ const panel=new THREE.Group(),bg=new THREE.Mesh(roundedMenuGeometry(1.28,1.46,.065,.15),new THREE.MeshStandardMaterial({color:0x101e32,roughness:.48,metalness:.18}));
+ bg.userData.handMenuBaseScale=bg.scale.clone();panel.add(bg);addMenuHover(null,[bg]);
  const title=new THREE.Mesh(new THREE.PlaneGeometry(1.12,.14),new THREE.MeshBasicMaterial({map:labelTex((m.type==='dart'&&m.spike?'SPIKE-A-PULT':m.type.toUpperCase())+'  •  UPGRADES'),transparent:true,depthWrite:false}));
  title.position.set(0,.59,.05);panel.add(title);
  const sub=new THREE.Mesh(new THREE.PlaneGeometry(1.08,.075),new THREE.MeshBasicMaterial({map:labelTex('3 PATHS  /  5 TIERS EACH'),transparent:true,depthWrite:false}));
@@ -625,16 +633,16 @@ function showUpgradeMenu(m){
  for(let pathIndex=0;pathIndex<3;pathIndex++){
   const level=m.pathLevels[pathIndex],next=level<5?level+1:5,cost=level<5?towerPathCost(m,pathIndex,level):0;
   const text=level>=5?names[pathIndex]+'  •  MAX 5/5':names[pathIndex]+'  '+level+'/5  →  '+next+'/5   $'+cost;
-  const button=new THREE.Mesh(new THREE.BoxGeometry(1.04,.205,.045),new THREE.MeshStandardMaterial({color:TOWER_PATH_COLORS[pathIndex],roughness:.48,metalness:.16}));
-  button.position.set(0,ys[pathIndex],.07);panel.add(button);
+  const button=new THREE.Mesh(roundedMenuGeometry(1.04,.205,.045,.09),new THREE.MeshStandardMaterial({color:TOWER_PATH_COLORS[pathIndex],roughness:.48,metalness:.16}));
+  button.position.set(0,ys[pathIndex],.07);panel.add(button);addMenuHover(null,[button]);
   const label=new THREE.Mesh(new THREE.PlaneGeometry(.99,.17),new THREE.MeshBasicMaterial({map:labelTex(text),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
   label.position.set(0,ys[pathIndex],.096);panel.add(label);
   const hit=new THREE.Mesh(new THREE.PlaneGeometry(1.10,.225),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
   hit.position.set(0,ys[pathIndex],.122);hit.renderOrder=1000;hit.userData.action=()=>applyTowerPathUpgrade(m,pathIndex);panel.add(hit);
   if(level>=5){button.material.color.setHex(0x44566a);hit.userData.action=()=>status(names[pathIndex]+' is MAXED');}
  }
- const close=new THREE.Mesh(new THREE.BoxGeometry(.90,.12,.035),new THREE.MeshStandardMaterial({color:0x58677d,roughness:.62}));
- close.position.set(0,-.63,.06);panel.add(close);
+ const close=new THREE.Mesh(roundedMenuGeometry(.90,.12,.035,.055),new THREE.MeshStandardMaterial({color:0x58677d,roughness:.62}));
+ close.position.set(0,-.63,.06);panel.add(close);addMenuHover(null,[close]);
  const closeLabel=new THREE.Mesh(new THREE.PlaneGeometry(.86,.09),new THREE.MeshBasicMaterial({map:labelTex('CLOSE'),transparent:true,depthWrite:false}));
  closeLabel.position.set(0,-.63,.085);panel.add(closeLabel);
  const closeHit=new THREE.Mesh(new THREE.PlaneGeometry(.96,.15),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthTest:false,depthWrite:false}));
