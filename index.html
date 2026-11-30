@@ -634,19 +634,19 @@ function showUpgradeMenu(m){
   const level=m.pathLevels[pathIndex],next=level<5?level+1:5,cost=level<5?towerPathCost(m,pathIndex,level):0;
   const text=level>=5?names[pathIndex]+'  •  MAX 5/5':names[pathIndex]+'  '+level+'/5  →  '+next+'/5   $'+cost;
   const button=new THREE.Mesh(roundedMenuGeometry(1.04,.205,.045,.09),new THREE.MeshStandardMaterial({color:TOWER_PATH_COLORS[pathIndex],roughness:.48,metalness:.16}));
-  button.position.set(0,ys[pathIndex],.07);panel.add(button);addMenuHover(null,[button]);
+  button.position.set(0,ys[pathIndex],.07);panel.add(button);
   const label=new THREE.Mesh(new THREE.PlaneGeometry(.99,.17),new THREE.MeshBasicMaterial({map:labelTex(text),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
   label.position.set(0,ys[pathIndex],.096);panel.add(label);
   const hit=new THREE.Mesh(new THREE.PlaneGeometry(1.10,.225),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
-  hit.position.set(0,ys[pathIndex],.122);hit.renderOrder=1000;hit.userData.action=()=>applyTowerPathUpgrade(m,pathIndex);panel.add(hit);
+  hit.position.set(0,ys[pathIndex],.122);hit.renderOrder=1000;hit.userData.action=()=>applyTowerPathUpgrade(m,pathIndex);panel.add(hit);addMenuHover(hit,[button,label]);
   if(level>=5){button.material.color.setHex(0x44566a);hit.userData.action=()=>status(names[pathIndex]+' is MAXED');}
  }
  const close=new THREE.Mesh(roundedMenuGeometry(.90,.12,.035,.055),new THREE.MeshStandardMaterial({color:0x58677d,roughness:.62}));
- close.position.set(0,-.63,.06);panel.add(close);addMenuHover(null,[close]);
+ close.position.set(0,-.63,.06);panel.add(close);
  const closeLabel=new THREE.Mesh(new THREE.PlaneGeometry(.86,.09),new THREE.MeshBasicMaterial({map:labelTex('CLOSE'),transparent:true,depthWrite:false}));
  closeLabel.position.set(0,-.63,.085);panel.add(closeLabel);
  const closeHit=new THREE.Mesh(new THREE.PlaneGeometry(.96,.15),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthTest:false,depthWrite:false}));
- closeHit.position.set(0,-.63,.11);closeHit.userData.action=()=>{scene.remove(panel);if(upgradePanel===panel)upgradePanel=null;selectedMonkey=null;};panel.add(closeHit);
+ closeHit.position.set(0,-.63,.11);closeHit.userData.action=()=>{scene.remove(panel);if(upgradePanel===panel)upgradePanel=null;selectedMonkey=null;};panel.add(closeHit);addMenuHover(closeHit,[close,closeLabel]);
  panel.position.set(m.x,1.72,m.z+.50);if(camera)panel.lookAt(camera.position);scene.add(panel);upgradePanel=panel;
 }
 function updateModeButtonLabels(){
