@@ -102,18 +102,27 @@ const curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],.05,p[
 function wristUpdate(){if(!wristCtx)return;wristCtx.fillStyle='#10233b';wristCtx.fillRect(0,0,512,192);wristCtx.strokeStyle='#58d9ff';wristCtx.lineWidth=7;wristCtx.strokeRect(5,5,502,182);wristCtx.textAlign='center';wristCtx.font='bold 46px Arial';wristCtx.fillStyle='#ffd84b';wristCtx.fillText('CASH $'+cash,256,76);wristCtx.fillStyle='#ff7777';wristCtx.fillText('LIVES '+lives+'  •  WAVE '+wave,256,145);wristTexture.needsUpdate=true;}
 function status(t){wristUpdate();const el=document.getElementById('vrStatus')||document.createElement('div');el.id='vrStatus';el.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:15;background:#17283ddd;color:white;padding:8px 12px;border-radius:10px;font:bold 15px system-ui';el.textContent=t;if(!el.parentNode)document.body.appendChild(el);setTimeout(()=>{if(el.textContent===t)el.remove();},2200);}
 function labelTex(t){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='white';x.font='bold 44px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,64);return new THREE.CanvasTexture(c);}
+function addHitTarget(group,width,height,x,y,z,action){
+ const hit=new THREE.Mesh(
+  new THREE.PlaneGeometry(width,height),
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false})
+ );
+ hit.position.set(x,y,z);hit.renderOrder=1000;hit.userData.action=action;group.add(hit);
+}
 function addButton(label,y,color,action,group=mainMenuGroup){
  const b=new THREE.Mesh(new THREE.BoxGeometry(.48,.095,.035),new THREE.MeshStandardMaterial({color,roughness:.68}));
  b.position.set(0,y,.045);b.userData.action=action;group.add(b);
- const tx=new THREE.Mesh(new THREE.PlaneGeometry(.455,.078),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true,depthWrite:false}));
+ const tx=new THREE.Mesh(new THREE.PlaneGeometry(.455,.078),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
  tx.position.set(0,y,.069);tx.userData.action=action;group.add(tx);
+ addHitTarget(group,.56,.14,0,y,.091,action);
 }
 
 function upgradeButton(group,label,y,color,action){
  const b=new THREE.Mesh(new THREE.BoxGeometry(.86,.15,.055),new THREE.MeshStandardMaterial({color,roughness:.65}));
  b.position.set(0,y,.07);b.userData.action=action;group.add(b);
- const tx=new THREE.Mesh(new THREE.PlaneGeometry(.82,.12),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true,depthWrite:false}));
+ const tx=new THREE.Mesh(new THREE.PlaneGeometry(.82,.12),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
  tx.position.set(0,y,.102);tx.userData.action=action;group.add(tx);
+ addHitTarget(group,.94,.19,0,y,.132,action);
 }
 function addCatapult(m){
  const wood=new THREE.MeshStandardMaterial({color:0x875126,roughness:.9});
@@ -210,6 +219,7 @@ function showMainMonkeyMenu(){
 function showPlaceableMonkeyMenu(){
  if(mainMenuGroup)mainMenuGroup.visible=false;
  if(monkeyMenuGroup)monkeyMenuGroup.visible=true;
+ status('MONKEY SHOP — choose a tower');
 }
 function chooseTower(tower){
  if(gameOver){status('Game over - reset first');return;}
@@ -226,7 +236,7 @@ function buildPlaceableMonkeyMenu(){
  const title=new THREE.Mesh(new THREE.PlaneGeometry(.91,.12),new THREE.MeshBasicMaterial({map:labelTex('MONKEYS '+(towerMenuPage+1)+'/'+totalPages),transparent:true,depthWrite:false}));title.position.set(0,.60,.04);monkeyMenuGroup.add(title);
  const start=towerMenuPage*pageSize;
  PLACEABLE_TOWERS.slice(start,start+pageSize).forEach((tower,index)=>{const def=SPECIAL_TOWERS.find(t=>t.id===tower.id);const color=tower.id==='boomerang'?0xd6a900:tower.id==='dart'?0x2866c7:(def?def.color:0x2866c7);upgradeButton(monkeyMenuGroup,tower.name+' $'+tower.cost,.38-index*.18,color,()=>chooseTower(tower));});
- const mini=(label,x,action,color)=>{const plate=new THREE.Mesh(new THREE.BoxGeometry(.42,.12,.025),new THREE.MeshStandardMaterial({color}));plate.position.set(x,-.40,.045);plate.userData.action=action;monkeyMenuGroup.add(plate);const tx=new THREE.Mesh(new THREE.PlaneGeometry(.39,.09),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true,depthWrite:false}));tx.position.set(x,-.40,.063);tx.userData.action=action;monkeyMenuGroup.add(tx);};
+ const mini=(label,x,action,color)=>{const plate=new THREE.Mesh(new THREE.BoxGeometry(.42,.12,.025),new THREE.MeshStandardMaterial({color}));plate.position.set(x,-.40,.045);plate.userData.action=action;monkeyMenuGroup.add(plate);const tx=new THREE.Mesh(new THREE.PlaneGeometry(.39,.09),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true,depthWrite:false,side:THREE.DoubleSide}));tx.position.set(x,-.40,.063);tx.userData.action=action;monkeyMenuGroup.add(tx);addHitTarget(monkeyMenuGroup,.48,.15,x,-.40,.084,action);};
  if(towerMenuPage>0)mini('PREV',-.25,()=>{towerMenuPage--;buildPlaceableMonkeyMenu();},0x536276);
  if(towerMenuPage<totalPages-1)mini('NEXT',.25,()=>{towerMenuPage++;buildPlaceableMonkeyMenu();},0x2866c7);
  upgradeButton(monkeyMenuGroup,'BACK',-.60,0x555f70,()=>{placing=false;placingType=null;showMainMonkeyMenu();});monkeyMenuGroup.visible=false;
