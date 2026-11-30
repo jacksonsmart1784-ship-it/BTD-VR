@@ -69,6 +69,8 @@ let renderer,scene,camera,clock,controllers=[],raycaster=new THREE.Raycaster(),g
 let cash=250,lives=20,wave=0,sandboxMode=false,placing=false,balloons=[],monkeys=[],darts=[],spawnQueue=0,spawnClock=0,waveRunning=false,gameOver=false;
 let wristCanvas,wristCtx,wristTexture,wristMesh,menuGroup,mainMenuGroup,monkeyMenuGroup,mapMenuGroup,sandboxButtonLabel=null,startWaveButtonLabel=null,mapButtonLabel=null;
 let selectedMonkey=null,upgradePanel=null,placingType=null,towerMenuScroll=0,towerScrollLatched=false,towerMenuRows=[],towerMenuThumb=null;
+const handMenuHitTargets=new Set(),handMenuHoverMeshes=new Set();
+let handMenuPanelsReady=false,wristLastState=null;
 let locomotionBaseSpace=null,locomotionOffset=new THREE.Vector3(),locomotionYaw=0;
 let gripPrevious=new Map(),snapTurnLatched=false;
 const SNAP_TURN_STEP=Math.PI/6,GRIP_MOVE_GAIN=1.15;
@@ -125,7 +127,18 @@ const MAPS=[
 ];
 let selectedMapIndex=0,path=MAPS[0].points;
 let curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],-.22,p[2])));
-function wristUpdate(){if(!wristCtx)return;wristCtx.fillStyle='#10233b';wristCtx.fillRect(0,0,512,192);wristCtx.strokeStyle='#58d9ff';wristCtx.lineWidth=7;wristCtx.strokeRect(5,5,502,182);wristCtx.textAlign='center';wristCtx.font='bold 46px Arial';wristCtx.fillStyle='#ffd84b';wristCtx.fillText(sandboxMode?'CASH ∞':'CASH $'+cash,256,76);wristCtx.fillStyle='#ff7777';wristCtx.font='bold 40px Arial';wristCtx.fillText((sandboxMode?'LIVES ∞':'LIVES '+lives)+'  •  WAVE '+wave,256,145);wristTexture.needsUpdate=true;}
+function wristUpdate(){
+ if(!wristCtx)return;
+ const state=[sandboxMode,cash,lives,wave].join('|');if(state===wristLastState)return;wristLastState=state;
+ const ctx=wristCtx;ctx.clearRect(0,0,512,192);
+ const grad=ctx.createLinearGradient(0,0,512,192);grad.addColorStop(0,'#172d49');grad.addColorStop(1,'#0b1728');
+ ctx.fillStyle=grad;ctx.beginPath();ctx.roundRect(5,5,502,182,24);ctx.fill();
+ ctx.strokeStyle='#58d9ff';ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(7,7,498,178,21);ctx.stroke();
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=4;
+ ctx.font='bold 46px Arial';ctx.fillStyle='#ffd84b';ctx.fillText(sandboxMode?'CASH ∞':'CASH $'+cash,256,64);
+ ctx.font='bold 36px Arial';ctx.fillStyle='#ff8585';ctx.fillText((sandboxMode?'LIVES ∞':'LIVES '+lives)+'  •  WAVE '+wave,256,133);
+ ctx.shadowBlur=0;wristTexture.needsUpdate=true;
+}
 let gameAudioContext=null,lastShotSfx=0;
 function playSfx(event='shot',type='dart'){
  try{
@@ -189,19 +202,33 @@ function texturedMaterial(color,kind='fabric',options={}){
  return new THREE.MeshStandardMaterial({color:0xffffff,map:modelTexture(kind,color),roughness:kind==='metal'?.34:kind==='rubber'?.24:.78,...options});
 }
 function labelTex(t){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='white';let size=44;x.font='bold '+size+'px Arial';while(x.measureText(t).width>480&&size>20){size-=2;x.font='bold '+size+'px Arial';}x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,64);return new THREE.CanvasTexture(c);}
+function roundedMenuGeometry(width,height,depth=.035,radius=.035){
+ const hw=width/2,hh=height/2,r=Math.max(.002,Math.min(radius,hw,hh));
+ const shape=new THREE.Shape();
+ shape.moveTo(-hw+r,-hh);shape.lineTo(hw-r,-hh);shape.quadraticCurveTo(hw,-hh,hw,-hh+r);
+ shape.lineTo(hw,hh-r);shape.quadraticCurveTo(hw,hh,hw-r,hh);
+ shape.lineTo(-hw+r,hh);shape.quadraticCurveTo(-hw,hh,-hw,hh-r);
+ shape.lineTo(-hw,-hh+r);shape.quadraticCurveTo(-hw,-hh,-hw+r,-hh);
+ return new THREE.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:true,bevelSegments:4,bevelThickness:.006,bevelSize:.004,curveSegments:12});
+}
+function addMenuHover(hit,targets){
+ if(!hit)return;hit.userData.hoverTargets=targets||[];
+ (targets||[]).forEach(mesh=>{
+  if(!mesh.userData.handMenuBaseScale)mesh.userData.handMenuBaseScale=mesh.scale.clone();
+  if(mesh.material&&mesh.material.emissive&&!Number.isFinite(mesh.userData.handMenuBaseEmissive))mesh.userData.handMenuBaseEmissive=mesh.material.emissiveIntensity||0;
+  handMenuHoverMeshes.add(mesh);
+ });
+}
 function addHitTarget(group,width,height,x,y,z,action){
- const hit=new THREE.Mesh(
-  new THREE.PlaneGeometry(width,height),
-  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false})
- );
- hit.position.set(x,y,z);hit.renderOrder=1000;hit.userData.action=action;group.add(hit);
+ const hit=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
+ hit.position.set(x,y,z);hit.renderOrder=1000;hit.userData.action=action;group.add(hit);handMenuHitTargets.add(hit);return hit;
 }
 function addButton(label,y,color,action,group=mainMenuGroup){
- const b=new THREE.Mesh(new THREE.BoxGeometry(.49,.078,.035),new THREE.MeshStandardMaterial({color,roughness:.58,metalness:.08}));
+ const b=new THREE.Mesh(roundedMenuGeometry(.49,.078,.035,.034),new THREE.MeshStandardMaterial({color,roughness:.52,metalness:.10}));
  b.position.set(0,y,.045);b.userData.action=action;group.add(b);
  const tx=new THREE.Mesh(new THREE.PlaneGeometry(.465,.064),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
- tx.position.set(0,y,.069);tx.userData.action=action;group.add(tx);
- addHitTarget(group,.55,.105,0,y,.091,action);return tx;
+ tx.position.set(0,y,.071);tx.userData.action=action;group.add(tx);
+ const hit=addHitTarget(group,.55,.105,0,y,.095,action);addMenuHover(hit,[b,tx]);return tx;
 }
 function upgradeButton(group,label,y,color,action){
  const b=new THREE.Mesh(new THREE.BoxGeometry(.86,.15,.055),new THREE.MeshStandardMaterial({color,roughness:.65}));
@@ -589,22 +616,85 @@ function toggleSandbox(){
  placing=false;placingType=null;updateModeButtonLabels();wristUpdate();
  status(sandboxMode?'SANDBOX ON — free towers, upgrades and unlimited lives':'SANDBOX OFF — normal cash and lives');
 }
-function showMainMonkeyMenu(){
- if(monkeyMenuGroup)monkeyMenuGroup.visible=false;if(mapMenuGroup)mapMenuGroup.visible=false;
- if(mainMenuGroup)mainMenuGroup.visible=true;
+function initializeHandMenuMotion(initialPage){
+ const pages=[mainMenuGroup,monkeyMenuGroup,mapMenuGroup].filter(Boolean);
+ pages.forEach(page=>{
+  page.userData.handMenuBaseScale=page.scale.clone();page.userData.handMenuBasePosition=page.position.clone();
+  page.userData.handMenuProgress=page===initialPage?1:0;page.userData.handMenuTarget=page===initialPage?1:0;
+  page.userData.handMenuBaseRotationZ=page.rotation.z;page.visible=page===initialPage;page.userData.handMenuMotion=true;
+ });
+ handMenuPanelsReady=true;
 }
-function showPlaceableMonkeyMenu(){
- if(mainMenuGroup)mainMenuGroup.visible=false;
- if(monkeyMenuGroup)monkeyMenuGroup.visible=true;
- status('MONKEY SHOP — choose a tower');
+function showHandMenuPage(activePage){
+ if(!handMenuPanelsReady)initializeHandMenuMotion(activePage);
+ [mainMenuGroup,monkeyMenuGroup,mapMenuGroup].filter(Boolean).forEach(page=>{
+  const opening=page===activePage;
+  if(opening){
+   if((page.userData.handMenuProgress||0)<.015){
+    page.userData.handMenuProgress=0;page.scale.copy(page.userData.handMenuBaseScale).multiplyScalar(.94);
+    page.position.copy(page.userData.handMenuBasePosition);page.position.y-=.025;
+    page.rotation.z=(page.userData.handMenuBaseRotationZ||0)-.035;
+   }
+   page.visible=true;
+  }
+  page.userData.handMenuTarget=opening?1:0;
+ });
 }
+function updateHandMenuMotion(dt){
+ const alpha=1-Math.exp(-dt*15);
+ [mainMenuGroup,monkeyMenuGroup,mapMenuGroup].filter(Boolean).forEach(page=>{
+  if(!page.userData.handMenuMotion)return;
+  const p=page.userData.handMenuProgress||0,target=page.userData.handMenuTarget||0;
+  const next=p+(target-p)*alpha;page.userData.handMenuProgress=next;
+  const motion=.94+.06*next,base=page.userData.handMenuBaseScale,basePos=page.userData.handMenuBasePosition;
+  page.scale.copy(base).multiplyScalar(motion);page.position.copy(basePos);page.position.y-=.025*(1-next);
+  page.rotation.z=(page.userData.handMenuBaseRotationZ||0)-.035*(1-next);
+  if(target===0&&next<.012)page.visible=false;
+ });
+ towerMenuRows.forEach(row=>{
+  if(!row.group.visible)return;
+  const reveal=row.group.userData.reveal??1,done=reveal+(1-reveal)*alpha;
+  row.group.userData.reveal=done;const scale=.94+.06*done;row.group.scale.set(scale,scale,1);
+ });
+ if(towerMenuThumb&&Number.isFinite(towerMenuThumb.userData.targetY)){
+  towerMenuThumb.position.y+=(towerMenuThumb.userData.targetY-towerMenuThumb.position.y)*alpha;
+ }
+ updateHandMenuHover(dt,alpha);
+}
+function updateHandMenuHover(dt,alpha=1-Math.exp(-dt*20)){
+ const visibleHits=[];
+ for(const hit of handMenuHitTargets){
+  if(!hit.userData.action)continue;
+  let node=hit,visible=true;while(node&&node!==scene){if(!node.visible){visible=false;break;}node=node.parent;}
+  if(visible)visibleHits.push(hit);
+ }
+ const hovered=new Set();
+ for(const controller of controllers){
+  controller.updateMatrixWorld(true);
+  const rotation=new THREE.Matrix4().extractRotation(controller.matrixWorld);
+  raycaster.ray.origin.setFromMatrixPosition(controller.matrixWorld);
+  raycaster.ray.direction.set(0,0,-1).applyMatrix4(rotation);raycaster.near=0;raycaster.far=18;
+  const hit=raycaster.intersectObjects(visibleHits,false)[0]?.object;
+  if(hit?.userData.hoverTargets)hit.userData.hoverTargets.forEach(mesh=>hovered.add(mesh));
+ }
+ handMenuHoverMeshes.forEach(mesh=>{
+  if(!mesh.parent)return;
+  const base=mesh.userData.handMenuBaseScale||mesh.scale;
+  mesh.scale.lerp(base.clone().multiplyScalar(hovered.has(mesh)?1.055:1),alpha);
+  if(mesh.material&&mesh.material.emissive&&Number.isFinite(mesh.userData.handMenuBaseEmissive)){
+   const intensity=mesh.userData.handMenuBaseEmissive+(hovered.has(mesh)?.22:0);
+   mesh.material.emissiveIntensity+=(intensity-mesh.material.emissiveIntensity)*alpha;
+  }
+ });
+}
+function showMainMonkeyMenu(){showHandMenuPage(mainMenuGroup);}
+function showPlaceableMonkeyMenu(){showHandMenuPage(monkeyMenuGroup);status('MONKEY SHOP — choose a tower');}
 function chooseTower(tower){
  if(gameOver){status('Game over - reset first');return;}
  if(!sandboxMode&&cash<tower.cost){status('Need '+String.fromCharCode(36)+tower.cost+' for '+tower.name);return;}
  placingType=tower.id;placing=true;
- // Keep the shop open so tower selection does not make the wrist menu vanish.
- if(mainMenuGroup)mainMenuGroup.visible=false;
- if(monkeyMenuGroup)monkeyMenuGroup.visible=true;
+ // Keep the shop open while the player aims to place the selected tower.
+ showHandMenuPage(monkeyMenuGroup);
  towerScrollLatched=false;
  status(tower.name+' selected - aim at grass and trigger ('+String.fromCharCode(36)+tower.cost+')');
 }
@@ -615,9 +705,8 @@ function scrollTowerMenu(amount){
  if(next===towerMenuScroll)return;
  towerMenuScroll=next;
  updateTowerMenuDisplay();
- // Reassert the active panel state after updating the scrolling rows.
- monkeyMenuGroup.visible=true;
- if(mainMenuGroup)mainMenuGroup.visible=false;
+ // Keep the shop page selected while its rows animate into place.
+ showHandMenuPage(monkeyMenuGroup);
 }
 function compactTowerLabel(text){
  const c=document.createElement('canvas');c.width=512;c.height=128;
@@ -629,6 +718,7 @@ function compactTowerLabel(text){
 function setTowerMenuRow(row,tower){
  row.group.visible=!!tower;
  if(!tower)return;
+ row.group.userData.reveal=0;row.group.scale.set(.94,.94,1);
  const def=SPECIAL_TOWERS.find(t=>t.id===tower.id);
  const color=tower.id==='boomerang'?0xd6a900:tower.id==='dart'?0x2866c7:(def?def.color:0x2866c7);
  row.plate.material.color.setHex(color);
@@ -644,37 +734,38 @@ function updateTowerMenuDisplay(){
  towerMenuRows.forEach((row,index)=>setTowerMenuRow(row,PLACEABLE_TOWERS[towerMenuScroll+index]));
  if(towerMenuThumb){
   const travel=.47,ratio=maxScroll?towerMenuScroll/maxScroll:0;
-  towerMenuThumb.position.y=.225-ratio*travel;
+  towerMenuThumb.userData.targetY=.225-ratio*travel;
  }
 }
 function addTowerMenuRow(y){
  const rowGroup=new THREE.Group();monkeyMenuGroup.add(rowGroup);
- const plate=new THREE.Mesh(new THREE.BoxGeometry(.565,.098,.025),new THREE.MeshStandardMaterial({color:0x2866c7,roughness:.7}));
+ const plate=new THREE.Mesh(roundedMenuGeometry(.565,.098,.028,.045),new THREE.MeshStandardMaterial({color:0x2866c7,roughness:.58,metalness:.08}));
  plate.position.set(-.025,y,.045);rowGroup.add(plate);
  const label=new THREE.Mesh(new THREE.PlaneGeometry(.54,.079),new THREE.MeshBasicMaterial({map:null,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
  label.position.set(-.025,y,.064);rowGroup.add(label);
  const hit=new THREE.Mesh(new THREE.PlaneGeometry(.60,.115),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
  hit.position.set(-.025,y,.088);hit.renderOrder=1000;rowGroup.add(hit);
- const row={group:rowGroup,plate,label,hit};towerMenuRows.push(row);
+ handMenuHitTargets.add(hit);addMenuHover(hit,[plate,label]);
+ const row={group:rowGroup,plate,label,hit};rowGroup.userData.reveal=1;towerMenuRows.push(row);
 }
 function buildPlaceableMonkeyMenu(){
  while(monkeyMenuGroup.children.length)monkeyMenuGroup.remove(monkeyMenuGroup.children[0]);
  towerMenuRows=[];
  towerMenuThumb=null;
- const bg=new THREE.Mesh(new THREE.BoxGeometry(.78,.99,.045),new THREE.MeshStandardMaterial({color:0x14243a,roughness:.82}));
+ const bg=new THREE.Mesh(roundedMenuGeometry(.78,.99,.045,.085),new THREE.MeshStandardMaterial({color:0x14243a,roughness:.68}));
  monkeyMenuGroup.add(bg);
  const title=new THREE.Mesh(new THREE.PlaneGeometry(.60,.09),new THREE.MeshBasicMaterial({map:labelTex('MONKEY SHOP'),transparent:true,depthWrite:false}));
  title.position.set(-.02,.425,.04);monkeyMenuGroup.add(title);
  [.285,.16,.035,-.09,-.215].forEach(y=>addTowerMenuRow(y));
  const rail=new THREE.Mesh(new THREE.BoxGeometry(.014,.62,.012),new THREE.MeshBasicMaterial({color:0x71849a}));
  rail.position.set(.335,-.005,.045);monkeyMenuGroup.add(rail);
- towerMenuThumb=new THREE.Mesh(new THREE.BoxGeometry(.045,.105,.022),new THREE.MeshBasicMaterial({color:0x57d9ff}));
- towerMenuThumb.position.set(.335,.225,.064);monkeyMenuGroup.add(towerMenuThumb);
- const back=new THREE.Mesh(new THREE.BoxGeometry(.565,.09,.025),new THREE.MeshStandardMaterial({color:0x555f70,roughness:.7}));
+ towerMenuThumb=new THREE.Mesh(new THREE.CapsuleGeometry(.023,.075,5,12),new THREE.MeshBasicMaterial({color:0x57d9ff}));
+ towerMenuThumb.position.set(.335,.225,.064);towerMenuThumb.userData.targetY=.225;monkeyMenuGroup.add(towerMenuThumb);
+ const back=new THREE.Mesh(roundedMenuGeometry(.565,.09,.025,.04),new THREE.MeshStandardMaterial({color:0x4c6078,roughness:.58}));
  back.position.set(-.025,-.395,.045);monkeyMenuGroup.add(back);
  const backLabel=new THREE.Mesh(new THREE.PlaneGeometry(.54,.072),new THREE.MeshBasicMaterial({map:labelTex('BACK'),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
  backLabel.position.set(-.025,-.395,.064);monkeyMenuGroup.add(backLabel);
- addHitTarget(monkeyMenuGroup,.60,.105,-.025,-.395,.088,()=>{placing=false;placingType=null;showMainMonkeyMenu();});
+ const backHit=addHitTarget(monkeyMenuGroup,.60,.105,-.025,-.395,.092,()=>{placing=false;placingType=null;showMainMonkeyMenu();});addMenuHover(backHit,[back,backLabel]);
  updateTowerMenuDisplay();
  monkeyMenuGroup.visible=false;
 }
@@ -814,19 +905,19 @@ function selectMap(index){
  updateMapButtonLabel();playSfx('map');status('MAP SELECTED: '+MAPS[selectedMapIndex].name);return true;
 }
 function addMapMenuButton(label,y,color,action){
- const plate=new THREE.Mesh(new THREE.BoxGeometry(.565,.10,.025),new THREE.MeshStandardMaterial({color,roughness:.58,metalness:.08}));plate.position.set(-.025,y,.045);mapMenuGroup.add(plate);
+ const plate=new THREE.Mesh(roundedMenuGeometry(.565,.10,.025,.045),new THREE.MeshStandardMaterial({color,roughness:.52,metalness:.10}));plate.position.set(-.025,y,.045);mapMenuGroup.add(plate);
  const textMesh=new THREE.Mesh(new THREE.PlaneGeometry(.54,.078),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true,depthWrite:false,side:THREE.DoubleSide}));textMesh.position.set(-.025,y,.064);mapMenuGroup.add(textMesh);
- addHitTarget(mapMenuGroup,.60,.12,-.025,y,.088,action);
+ const hit=addHitTarget(mapMenuGroup,.60,.12,-.025,y,.092,action);addMenuHover(hit,[plate,textMesh]);
 }
 function buildMapMenu(){
  while(mapMenuGroup.children.length)mapMenuGroup.remove(mapMenuGroup.children[0]);
- const bg=new THREE.Mesh(new THREE.BoxGeometry(.78,.99,.045),new THREE.MeshStandardMaterial({color:0x101f35,roughness:.72}));mapMenuGroup.add(bg);
+ const bg=new THREE.Mesh(roundedMenuGeometry(.78,.99,.045,.085),new THREE.MeshStandardMaterial({color:0x101f35,roughness:.66}));mapMenuGroup.add(bg);
  const title=new THREE.Mesh(new THREE.PlaneGeometry(.64,.09),new THREE.MeshBasicMaterial({map:labelTex('SELECT YOUR MAP'),transparent:true,depthWrite:false}));title.position.set(-.02,.425,.04);mapMenuGroup.add(title);
- MAPS.forEach((map,i)=>addMapMenuButton((i===selectedMapIndex?'✓ ':'')+map.name,.265-i*.14,[0x308a55,0xb27a3f,0x478fb2,0x9b4a43][i],()=>{if(selectMap(i)){mapMenuGroup.visible=false;showMainMonkeyMenu();}}));
- addMapMenuButton('BACK',-.365,0x555f70,()=>{mapMenuGroup.visible=false;showMainMonkeyMenu();});
+ MAPS.forEach((map,i)=>addMapMenuButton((i===selectedMapIndex?'✓ ':'')+map.name,.265-i*.14,[0x308a55,0xb27a3f,0x478fb2,0x9b4a43][i],()=>{if(selectMap(i))showMainMonkeyMenu();}));
+ addMapMenuButton('BACK',-.365,0x555f70,()=>showMainMonkeyMenu());
  mapMenuGroup.visible=false;
 }
-function showMapMenu(){buildMapMenu();if(monkeyMenuGroup)monkeyMenuGroup.visible=false;if(mainMenuGroup)mainMenuGroup.visible=false;if(mapMenuGroup)mapMenuGroup.visible=true;status('SELECT A MAP');}
+function showMapMenu(){buildMapMenu();showHandMenuPage(mapMenuGroup);status('SELECT A MAP');}
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd7ff);scene.fog=new THREE.Fog(0x9bd7ff,20,48);
  camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,70);
@@ -837,7 +928,7 @@ function init(){
  wristCanvas=document.createElement('canvas');wristCanvas.width=512;wristCanvas.height=192;wristCtx=wristCanvas.getContext('2d');wristTexture=new THREE.CanvasTexture(wristCanvas);
  menuGroup=new THREE.Group();menuGroup.position.set(.12,.07,-.23);menuGroup.rotation.x=-.22;
  mainMenuGroup=new THREE.Group();menuGroup.add(mainMenuGroup);
- const mainBg=new THREE.Mesh(new THREE.BoxGeometry(.60,.68,.04),new THREE.MeshStandardMaterial({color:0x101f35,roughness:.7,metalness:.08}));mainMenuGroup.add(mainBg);
+ const mainBg=new THREE.Mesh(roundedMenuGeometry(.60,.68,.04,.075),new THREE.MeshStandardMaterial({color:0x101f35,roughness:.62,metalness:.10}));mainMenuGroup.add(mainBg);
  wristMesh=new THREE.Mesh(new THREE.PlaneGeometry(.48,.13),new THREE.MeshBasicMaterial({map:wristTexture}));wristMesh.position.set(0,.31,.055);menuGroup.add(wristMesh);
  addButton('MONKEY SHOP',.21,0x2866c7,showPlaceableMonkeyMenu,mainMenuGroup);
  mapButtonLabel=addButton('MAP: MEADOW',.105,0x317f9c,showMapMenu,mainMenuGroup);
@@ -846,7 +937,7 @@ function init(){
  addButton('RESET GAME',-.21,0xb54b43,resetGame,mainMenuGroup);
  monkeyMenuGroup=new THREE.Group();monkeyMenuGroup.scale.set(.744,.626,1);menuGroup.add(monkeyMenuGroup);buildPlaceableMonkeyMenu();
  mapMenuGroup=new THREE.Group();mapMenuGroup.scale.set(.744,.626,1);menuGroup.add(mapMenuGroup);buildMapMenu();
- updateMapButtonLabel();
+ updateMapButtonLabel();initializeHandMenuMotion(mainMenuGroup);
  const c0=renderer.xr.getController(0),c1=renderer.xr.getController(1);
 [c0,c1].forEach(c=>{
  c.userData.selectHandled=false;
@@ -1289,7 +1380,7 @@ function select(c){
   }
  }
 }
-function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(renderer.xr.getFrame(),dt);if(waveRunning&&!gameOver){spawnClock-=dt;if(spawnQueue>0&&spawnClock<=0){makeBalloon();spawnQueue--;spawnClock=.66;}balloons.forEach(b=>{const now=clock.elapsedTime;if(b.userData.glueVisual)b.userData.glueVisual.visible=(b.userData.glueUntil||0)>now;if(b.userData.dotUntil>now){b.userData.dotClock=(b.userData.dotClock||0)-dt;if(b.userData.dotClock<=0){damageBalloon(b,b.userData.dotDamage||0);b.userData.dotClock=.5;}}const frozen=(b.userData.freezeUntil||0)>now;const slowed=(b.userData.slowUntil||0)>now;const factor=frozen?0:slowed?(b.userData.slowFactor||.6):1;b.userData.progress+=dt*b.userData.speed*factor;const t=Math.min(b.userData.progress,1);b.position.copy(curve.getPoint(t));b.position.y=.56;b.rotation.z=Math.sin(now*3+b.userData.wobble)*.045;b.rotation.y=Math.sin(now*1.7+b.userData.wobble)*.07;if(t>=1){scene.remove(b);b.userData.escaped=true;if(!sandboxMode){lives--;status('Balloon escaped -1 life');}}});balloons=balloons.filter(b=>!b.userData.escaped);monkeys.forEach(m=>{
+function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(renderer.xr.getFrame(),dt);updateHandMenuMotion(dt);if(waveRunning&&!gameOver){spawnClock-=dt;if(spawnQueue>0&&spawnClock<=0){makeBalloon();spawnQueue--;spawnClock=.66;}balloons.forEach(b=>{const now=clock.elapsedTime;if(b.userData.glueVisual)b.userData.glueVisual.visible=(b.userData.glueUntil||0)>now;if(b.userData.dotUntil>now){b.userData.dotClock=(b.userData.dotClock||0)-dt;if(b.userData.dotClock<=0){damageBalloon(b,b.userData.dotDamage||0);b.userData.dotClock=.5;}}const frozen=(b.userData.freezeUntil||0)>now;const slowed=(b.userData.slowUntil||0)>now;const factor=frozen?0:slowed?(b.userData.slowFactor||.6):1;b.userData.progress+=dt*b.userData.speed*factor;const t=Math.min(b.userData.progress,1);b.position.copy(curve.getPoint(t));b.position.y=.56;b.rotation.z=Math.sin(now*3+b.userData.wobble)*.045;b.rotation.y=Math.sin(now*1.7+b.userData.wobble)*.07;if(t>=1){scene.remove(b);b.userData.escaped=true;if(!sandboxMode){lives--;status('Balloon escaped -1 life');}}});balloons=balloons.filter(b=>!b.userData.escaped);monkeys.forEach(m=>{
  const targets=balloons.filter(b=>Math.hypot(m.x-b.position.x,m.z-b.position.z)<=m.range);
  const target=targets.sort((a,b)=>Math.hypot(m.x-a.position.x,m.z-a.position.z)-Math.hypot(m.x-b.position.x,m.z-b.position.z))[0];
  if(target&&m.type!=='ace'){
