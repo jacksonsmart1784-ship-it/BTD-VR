@@ -203,21 +203,21 @@ function showUpgradeMenu(m){
   if(m.boomerangLevel===0){
    upgradeButton(panel,'COIN COMBO  $100',.12,0xd6a900,()=>{
     if(!sandboxMode&&cash<100){status('Need $100 for Coin Combo');return;}
-    if(!sandboxMode)cash-=100;m.boomerangLevel=1;m.boomerangDamage=2;m.range=5.5;
+    if(!sandboxMode)cash-=100;m.boomerangLevel=1;addMonkeyUpgradeVisual(m,1,0xffd12e);m.boomerangDamage=2;m.range=5.5;
     if(m.heldBoomerang){m.boomerangHand.remove(m.heldBoomerang);m.heldBoomerang=makeBoomerangVisual(1);m.heldBoomerang.scale.setScalar(.34);m.heldBoomerang.position.set(.02,-.025,.10);m.boomerangHand.add(m.heldBoomerang);}
     status('COIN COMBO unlocked!');showUpgradeMenu(m);
    });
   }else if(m.boomerangLevel===1){
    upgradeButton(panel,'TURBO SPIN  $350',.12,0x168fbe,()=>{
     if(!sandboxMode&&cash<350){status('Need $350 for Turbo Spin');return;}
-    if(!sandboxMode)cash-=350;m.boomerangLevel=2;m.boomerangSpeed=8.8;m.boomerangCooldown=.82;m.range=6.1;
+    if(!sandboxMode)cash-=350;m.boomerangLevel=2;addMonkeyUpgradeVisual(m,2,0x37dcff);m.boomerangSpeed=8.8;m.boomerangCooldown=.82;m.range=6.1;
     if(m.heldBoomerang){m.boomerangHand.remove(m.heldBoomerang);m.heldBoomerang=makeBoomerangVisual(2);m.heldBoomerang.scale.setScalar(.34);m.heldBoomerang.position.set(.02,-.025,.10);m.boomerangHand.add(m.heldBoomerang);}
     status('TURBO SPIN unlocked!');showUpgradeMenu(m);
    });
   }else if(m.boomerangLevel===2){
    upgradeButton(panel,'8-BIT STORM  $800',.12,0x9c42ca,()=>{
     if(!sandboxMode&&cash<800){status('Need $800 for 8-Bit Boomstorm');return;}
-    if(!sandboxMode)cash-=800;m.boomerangLevel=3;m.boomerangDamage=3;m.boomerangSpeed=9.8;m.boomerangCooldown=.68;m.range=6.8;
+    if(!sandboxMode)cash-=800;m.boomerangLevel=3;addMonkeyUpgradeVisual(m,3,0xff4fd8);m.boomerangDamage=3;m.boomerangSpeed=9.8;m.boomerangCooldown=.68;m.range=6.8;
     if(m.heldBoomerang){m.boomerangHand.remove(m.heldBoomerang);m.heldBoomerang=makeBoomerangVisual(3);m.heldBoomerang.scale.setScalar(.40);m.heldBoomerang.position.set(.02,-.025,.10);m.boomerangHand.add(m.heldBoomerang);}
     status('8-BIT BOOMSTORM unlocked!');showUpgradeMenu(m);
    });
@@ -226,11 +226,11 @@ function showUpgradeMenu(m){
    maxText.position.set(0,.12,.09);panel.add(maxText);
   }
  }else if(!m.sharp){
-  upgradeButton(panel,'SHARPER DARTS  $100',.12,0x2866c7,()=>{if(!sandboxMode&&cash<100){status('Need $100 for Sharper Darts');return;}if(!sandboxMode)cash-=100;m.sharp=true;m.damage=2;status('Sharper Darts purchased');showUpgradeMenu(m);});
+  upgradeButton(panel,'SHARPER DARTS  $100',.12,0x2866c7,()=>{if(!sandboxMode&&cash<100){status('Need $100 for Sharper Darts');return;}if(!sandboxMode)cash-=100;m.sharp=true;addMonkeyUpgradeVisual(m,1,0x63dcff);m.damage=2;status('Sharper Darts purchased');showUpgradeMenu(m);});
  }else if(!m.spike){
-  upgradeButton(panel,'SPIKE-A-PULT  $500',.12,0x9b642d,()=>{if(!sandboxMode&&cash<500){status('Need $500 for Spike-a-pult');return;}if(!sandboxMode)cash-=500;m.spike=true;m.damage=3;m.range=6.0;addCatapult(m);status('Spike-a-pult purchased');showUpgradeMenu(m);});
+  upgradeButton(panel,'SPIKE-A-PULT  $500',.12,0x9b642d,()=>{if(!sandboxMode&&cash<500){status('Need $500 for Spike-a-pult');return;}if(!sandboxMode)cash-=500;m.spike=true;addMonkeyUpgradeVisual(m,2,0xffc15a);m.damage=3;m.range=6.0;addCatapult(m);status('Spike-a-pult purchased');showUpgradeMenu(m);});
  }else if(!m.ultra){
-  upgradeButton(panel,'ULTRA JUGGERNAUT  $1000',.12,0x9a3e27,()=>{if(!sandboxMode&&cash<1000){status('Need $1000 for Ultra Juggernaut');return;}if(!sandboxMode)cash-=1000;m.ultra=true;m.range=7.0;m.catapult.scale.setScalar(1.65);status('ULTRA JUGGERNAUT!');showUpgradeMenu(m);});
+  upgradeButton(panel,'ULTRA JUGGERNAUT  $1000',.12,0x9a3e27,()=>{if(!sandboxMode&&cash<1000){status('Need $1000 for Ultra Juggernaut');return;}if(!sandboxMode)cash-=1000;m.ultra=true;addMonkeyUpgradeVisual(m,3,0xd58aff);m.range=7.0;m.catapult.scale.setScalar(1.65);status('ULTRA JUGGERNAUT!');showUpgradeMenu(m);});
  }else{
   const maxText=new THREE.Mesh(new THREE.PlaneGeometry(.82,.12),new THREE.MeshBasicMaterial({map:labelTex('FULLY UPGRADED'),transparent:true,depthWrite:false}));maxText.position.set(0,.12,.09);panel.add(maxText);
  }
@@ -537,6 +537,14 @@ function addMonkeyOutfitDetails(group,mainColor=0x376d9d,accentColor=0xe4bd69,in
   buckle.scale.set(1,.75,.35);buckle.position.set(0,.345,.174);group.add(buckle);
  }
 }
+function addMonkeyTail(group,color=0x87502b){
+ const tail=new THREE.Group();tail.position.set(0,.39,-.19);
+ const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(.04,.02,-.10),new THREE.Vector3(.14,.08,-.20),new THREE.Vector3(.13,.18,-.27)]);
+ const fur=new THREE.MeshStandardMaterial({color,roughness:.88});
+ tail.add(new THREE.Mesh(new THREE.TubeGeometry(curve,18,.035,8,false),fur));
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),fur);tip.position.set(.13,.18,-.27);tail.add(tip);
+ group.add(tail);return tail;
+}
 function monkey(x,z){
  const g=new THREE.Group(),brown=new THREE.MeshStandardMaterial({color:0x8b542b}),tan=new THREE.MeshStandardMaterial({color:0xf0c58c});
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.25,12),new THREE.MeshStandardMaterial({color:0x9b5c28}));base.position.y=.13;g.add(base);
@@ -548,9 +556,9 @@ function monkey(x,z){
  for(const ex of [-.075,.075]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),eyeMat);eye.position.set(ex,.81,.196);g.add(eye);}
  addMonkeyOutfitDetails(g,0x356b9f,0xe4bd69);
  function makeArm(side){const pivot=new THREE.Group();pivot.position.set(side*.17,.62,0);const arm=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),brown);arm.position.set(side*.035,-.13,.025);arm.scale.set(.90,1.20,.88);pivot.add(arm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),tan);hand.position.set(side*.055,-.255,.05);pivot.add(hand);g.add(pivot);return pivot;}
- const armL=makeArm(-1),armR=makeArm(1);
+ const armL=makeArm(-1),armR=makeArm(1),tail=addMonkeyTail(g,0x8b542b);
  g.position.set(x,0,z);scene.add(g);
- const m={type:'dart',x,z,model:g,body,head,armL,armR,range:4.5,cool:0,throw:0,phase:monkeys.length*.83,sharp:false,spike:false,ultra:false,damage:1,catapult:null,catapultArm:null};
+ const m={type:'dart',x,z,model:g,body,head,armL,armR,tail,range:4.5,cool:0,throw:0,phase:monkeys.length*.83,sharp:false,spike:false,ultra:false,damage:1,catapult:null,catapultArm:null};
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});
  monkeys.push(m);
 }
@@ -598,10 +606,10 @@ function boomerangMonkey(x,z){
   const hand=new THREE.Mesh(new THREE.SphereGeometry(.068,12,10),tan);hand.position.set(side*.035,-.26,.065);pivot.add(hand);
   return {pivot,hand};
  }
- const left=arm(-1),right=arm(1);
+ const left=arm(-1),right=arm(1),tail=addMonkeyTail(g,0x87502b);
  const held=makeBoomerangVisual(0);held.scale.setScalar(.34);held.position.set(.02,-.025,.10);right.hand.add(held);
  g.position.set(x,0,z);scene.add(g);
- const m={type:'boomerang',x,z,model:g,body,head,armL:left.pivot,armR:right.pivot,boomerangHand:right.hand,heldBoomerang:held,range:5.0,cool:0,throw:0,phase:monkeys.length*.83,boomerangLevel:0,boomerangDamage:1,boomerangCooldown:1.05,boomerangSpeed:7.6};
+ const m={type:'boomerang',x,z,model:g,body,head,armL:left.pivot,armR:right.pivot,tail,boomerangHand:right.hand,heldBoomerang:held,range:5.0,cool:0,throw:0,phase:monkeys.length*.83,boomerangLevel:0,boomerangDamage:1,boomerangCooldown:1.05,boomerangSpeed:7.6};
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});monkeys.push(m);
 }
 function makeBoomerangProjectile(level=0){return makeBoomerangVisual(level);}
@@ -615,7 +623,7 @@ function createSpecialMonkey(type,x,z){
  for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),tan);ear.position.set(side*.19,.90,.02);g.add(ear);const eye=new THREE.Mesh(new THREE.SphereGeometry(.024,8,8),dark);eye.position.set(side*.075,.86,.196);g.add(eye);}
  addMonkeyOutfitDetails(g,def.color,0xf4d16a);
  function arm(side){const p=new THREE.Group();p.position.set(side*.19,.65,.015);g.add(p);const sleeve=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),suit);sleeve.position.set(0,-.10,.02);sleeve.scale.set(.92,1.18,.90);p.add(sleeve);const hand=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),tan);hand.position.set(0,-.25,.06);p.add(hand);return p;}
- const armL=arm(-1),armR=arm(1);
+ const armL=arm(-1),armR=arm(1),tail=addMonkeyTail(g,0x87502b);
  const box=(w,h,d,color,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.68}));q.position.set(x,y,z);g.add(q);return q;};
  const orb=(r,color,x,y,z)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.12}));q.position.set(x,y,z);g.add(q);return q;};
  if(type==='ninja'){box(.32,.09,.06,0x151a22,0,.80,.19);box(.44,.035,.22,0xb63136,0,1.01,0);orb(.10,0xd9dfe8,.20,.59,-.16);}
@@ -641,6 +649,16 @@ function createSpecialMonkey(type,x,z){
   box(.29,.31,.17,0x343e3d,0,.66,-.23);box(.21,.06,.12,0xa6b5a5,0,.84,-.22);
   for(const side of [-1,1]){const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.48,9),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(side*.09,.70,.31);g.add(barrel);const muzzle=new THREE.Mesh(new THREE.TorusGeometry(.04,.009,6,12),trim);muzzle.position.set(side*.09,.70,.55);g.add(muzzle);}
  }
+ if(type==='druid'){
+  const leafMat=new THREE.MeshStandardMaterial({color:0x55c96b,roughness:.7,emissive:0x164f25,emissiveIntensity:.12});
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5,leaf=new THREE.Mesh(new THREE.SphereGeometry(.10,10,8),leafMat);leaf.scale.set(.55,1.5,.35);leaf.position.set(Math.cos(a)*.22,1.0,Math.sin(a)*.16);leaf.rotation.z=-Math.cos(a)*.7;g.add(leaf);}
+  const vine=new THREE.Mesh(new THREE.TorusGeometry(.25,.025,8,24),leafMat);vine.position.y=.60;vine.rotation.x=Math.PI/2;g.add(vine);
+ }
+ if(type==='mortar'){box(.34,.28,.23,0x373d43,0,.60,-.25);const tube=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,.48,12),dark);tube.position.set(.08,.91,-.24);tube.rotation.z=-.16;g.add(tube);const rim=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,6,14),trim);rim.position.set(.08,1.15,-.24);g.add(rim);}
+ if(type==='ace'){const wingMat=new THREE.MeshStandardMaterial({color:0xc7d9f5,metalness:.22,roughness:.4});for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.BoxGeometry(.42,.045,.20),wingMat);wing.position.set(side*.29,.70,-.12);wing.rotation.z=side*.14;g.add(wing);}const rotor=new THREE.Group();rotor.position.y=1.18;for(let i=0;i<4;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.035,.32,.035),trim);blade.rotation.y=i*Math.PI/2;rotor.add(blade);}g.add(rotor);rotor.userData.idleSpin=true;}
+ if(type==='beast'){const hornMat=new THREE.MeshStandardMaterial({color:0xd9c49b,roughness:.7});for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.075,.25,8),hornMat);horn.position.set(side*.15,1.02,.02);horn.rotation.z=side*.45;g.add(horn);}orb(.11,0x78c65c,.22,.58,-.24);}
+ if(type==='crystal'){const crystalMat=new THREE.MeshStandardMaterial({color:0x7ff5ff,metalness:.15,roughness:.22,emissive:0x20b9dc,emissiveIntensity:.35});for(let i=0;i<4;i++){const a=i*Math.PI/2,crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.12,0),crystalMat);crystal.position.set(Math.cos(a)*.32,.72+(i%2)*.20,Math.sin(a)*.25);crystal.scale.y=1.7;g.add(crystal);crystal.userData.idleSpin=true;}}
+ if(type==='cannon'){box(.32,.30,.22,0x383e48,0,.61,-.24);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.085,.11,.56,12),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.78,.29);g.add(barrel);const muzzle=new THREE.Mesh(new THREE.TorusGeometry(.09,.018,8,16),trim);muzzle.position.set(0,.78,.58);g.add(muzzle);}
  if(type==='alchemist'){
   const hat=new THREE.Mesh(new THREE.ConeGeometry(.20,.30,8),new THREE.MeshStandardMaterial({color:0x4d315f,roughness:.75}));hat.position.y=1.12;g.add(hat);
   box(.28,.22,.14,0x51452f,0,.61,-.22);
@@ -650,15 +668,19 @@ function createSpecialMonkey(type,x,z){
   }
  }
  g.position.set(x,0,z);scene.add(g);
- const m={type,x,z,model:g,body,head,armL,armR,range:def.range,cool:0,throw:0,phase:monkeys.length*.71,damage:def.damage,cooldown:def.cooldown,projectileSpeed:def.speed,upgradeLevel:0,volley:type==='tack'?2:1,pierce:1,splash:0,chain:0,slowFactor:type==='glue'?.55:.65,slowDuration:type==='glue'?2.1:1.6,dotDamage:0,dotDuration:0,incomeAmount:type==='banker'?5:0,incomeInterval:6,incomeClock:6,freezeAll:false,sentryCount:0};
+ const m={type,x,z,model:g,body,head,armL,armR,tail,range:def.range,cool:0,throw:0,phase:monkeys.length*.71,damage:def.damage,cooldown:def.cooldown,projectileSpeed:def.speed,upgradeLevel:0,volley:type==='tack'?2:1,pierce:1,splash:0,chain:0,slowFactor:type==='glue'?.55:.65,slowDuration:type==='glue'?2.1:1.6,dotDamage:0,dotDuration:0,incomeAmount:type==='banker'?5:0,incomeInterval:6,incomeClock:6,freezeAll:false,sentryCount:0};
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});monkeys.push(m);return m;
 }
 function makeSpecialProjectile(type){
- const colors={ninja:0xcdd5e2,ice:0x9df5ff,wizard:0xaa57f1,sniper:0xd6dfe8,bomb:0x343942,glue:0x87e24c,electric:0xffef69,fire:0xff6725,engineer:0xe5a94e,tack:0xffdd48,super:0xffe36e,dartling:0xb4c7b5,alchemist:0x7ce2b3};
+ const colors={ninja:0xcdd5e2,ice:0x9df5ff,wizard:0xaa57f1,sniper:0xd6dfe8,bomb:0x343942,glue:0x87e24c,electric:0xffef69,fire:0xff6725,engineer:0xe5a94e,tack:0xffdd48,super:0xffe36e,dartling:0xb4c7b5,alchemist:0x7ce2b3,druid:0x76e08a,mortar:0xe28d54,ace:0xb4d0ff,beast:0xb68b5b,crystal:0x76efff,cannon:0x9ba7b9};
  const color=colors[type]||0xffffff;
  const mat=new THREE.MeshStandardMaterial({color,metalness:(type==='sniper'||type==='dartling')?0.45:0.12,roughness:.32,emissive:type==='wizard'?0x5511aa:type==='electric'?0x9d8512:type==='fire'?0x9b2300:type==='super'?0x997018:0x000000,emissiveIntensity:.3});
  const group=new THREE.Group();
- if(type==='ninja'){
+ if(type==='druid'||type==='beast'){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.10,.27,6),mat);leaf.rotation.x=-Math.PI/2;group.add(leaf);}
+ else if(type==='mortar'||type==='cannon'){const shell=new THREE.Mesh(new THREE.SphereGeometry(type==='cannon'?.15:.13,12,10),mat);group.add(shell);const ring=new THREE.Mesh(new THREE.TorusGeometry(.14,.018,6,14),mat);group.add(ring);}
+ else if(type==='ace'){const dart=new THREE.Mesh(new THREE.ConeGeometry(.09,.32,7),mat);dart.rotation.x=-Math.PI/2;group.add(dart);}
+ else if(type==='crystal'){const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.14,0),mat);gem.scale.y=1.7;group.add(gem);}
+ else if(type==='ninja'){
   const shape=new THREE.Shape();shape.moveTo(0,.19);shape.lineTo(.05,.055);shape.lineTo(.19,0);shape.lineTo(.05,-.055);shape.lineTo(0,-.19);shape.lineTo(-.05,-.055);shape.lineTo(-.19,0);shape.lineTo(-.05,.055);shape.closePath();
   group.add(new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:true,bevelSize:.01,bevelThickness:.01,steps:1}),mat));
  }else{
@@ -687,7 +709,16 @@ function makeSpecialProjectile(type){
    for(let i=0;i<3;i++){const bubble=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),bubbleMat);bubble.position.set((i-1)*.08,.09,0);group.add(bubble);}
   }
  }
- group.userData.spin=group;return group;
+ group.userData.spin=group;addProjectileTrail(group,color);return group;
+}
+function addMonkeyUpgradeVisual(m,level,color=null){
+ const shades=[0xffd65a,0x63dcff,0xd58aff],tone=color||shades[Math.min(2,level-1)];
+ const trim=new THREE.MeshStandardMaterial({color:tone,metalness:.28,roughness:.32,emissive:tone,emissiveIntensity:.18});
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.235+level*.012,.018,8,24),trim);
+ ring.position.set(0,.50+level*.055,.205);ring.scale.set(1,.88,.65);m.model.add(ring);
+ const badge=new THREE.Mesh(new THREE.SphereGeometry(.045+level*.006,12,10),trim);
+ badge.position.set(level%2?-.19:.19,.70+level*.045,.14);m.model.add(badge);
+ m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(ring,badge);
 }
 function applySpecialUpgrade(m){
  const n=++m.upgradeLevel;
@@ -706,8 +737,15 @@ function applySpecialUpgrade(m){
  case 'super':if(n===1)m.range+=.8;if(n===2)m.damage=4;if(n===3){m.damage=5;m.cooldown*=.88;m.range+=.6;}break;
  case 'dartling':if(n===1)m.cooldown*=.88;if(n===2)m.volley=2;if(n===3){m.damage=3;m.range+=1;m.projectileSpeed=30;}break;
  case 'alchemist':if(n===1)m.splash=1.0;if(n===2){m.dotDamage=.5;m.dotDuration=2.8;}if(n===3){m.splash=1.6;m.chain=1;m.damage=2;m.dotDamage=.8;m.dotDuration=3.2;}break;
+ case 'druid':if(n===1){m.cooldown*=.88;m.range+=.4;}if(n===2){m.volley=2;m.chain=1;}if(n===3){m.damage=3;m.dotDamage=.65;m.dotDuration=3;}break;
+ case 'mortar':if(n===1){m.damage=4;m.splash=1.1;}if(n===2){m.volley=2;m.splash=1.5;}if(n===3){m.damage=6;m.splash=2.2;}break;
+ case 'ace':if(n===1)m.cooldown*=.84;if(n===2)m.volley=3;if(n===3){m.damage=2;m.volley=4;m.projectileSpeed=22;}break;
+ case 'beast':if(n===1){m.damage=3;m.range+=.5;}if(n===2){m.chain=2;m.volley=2;}if(n===3){m.damage=4;m.chain=4;}break;
+ case 'crystal':if(n===1){m.cooldown*=.86;m.range+=.5;}if(n===2){m.chain=3;m.volley=2;}if(n===3){m.damage=4;m.chain=5;}break;
+ case 'cannon':if(n===1){m.splash=1.4;m.damage=5;}if(n===2){m.volley=2;m.cooldown*=.88;}if(n===3){m.damage=7;m.splash=2.3;}break;
  }
  if(m.type==='engineer'){if(m.turretGroup)m.model.remove(m.turretGroup);m.turretGroup=new THREE.Group();m.model.add(m.turretGroup);for(let i=0;i<m.sentryCount;i++){const x=(i-(m.sentryCount-1)/2)*.23;const base=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.12,8),new THREE.MeshStandardMaterial({color:0x4e5458}));base.position.set(x,.22,-.23);m.turretGroup.add(base);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.28,7),new THREE.MeshStandardMaterial({color:0xb6c1c8,metalness:.45}));barrel.rotation.x=Math.PI/2;barrel.position.set(x,.31,-.32);m.turretGroup.add(barrel);}}
+ addMonkeyUpgradeVisual(m,n);playSfx('upgrade');
 }
 function damageBalloon(b,amount){if(!b||b.userData.popped||b.userData.escaped)return;b.userData.hp-=amount;if(b.userData.hp<=0){scene.remove(b);b.userData.popped=true;cash+=5;status('POP +$5');}}
 function applySpecialImpact(d){
