@@ -688,15 +688,15 @@ function makeDartProjectile(){
 }
 const BALLOON_TYPES=[
  {name:'RED',color:0xff3856,hp:1,speed:.000},
- {name:'BLUE',color:0x45aaff,hp:2,speed:.015},
- {name:'GREEN',color:0x55d878,hp:3,speed:.030},
- {name:'YELLOW',color:0xffdd44,hp:4,speed:.050},
- {name:'PINK',color:0xff72ad,hp:5,speed:.070},
- {name:'BLACK',color:0x252936,hp:6,speed:.085},
- {name:'WHITE',color:0xf5f4ed,hp:7,speed:.100},
- {name:'PURPLE',color:0x9855df,hp:8,speed:.115},
- {name:'CERAMIC',color:0xb8754c,hp:10,speed:.130},
- {name:'RAINBOW',color:0xff76c7,hp:12,speed:.15}
+ {name:'BLUE',color:0x45aaff,hp:1,speed:.010},
+ {name:'GREEN',color:0x55d878,hp:2,speed:.018},
+ {name:'YELLOW',color:0xffdd44,hp:2,speed:.028},
+ {name:'PINK',color:0xff72ad,hp:3,speed:.040},
+ {name:'BLACK',color:0x252936,hp:3,speed:.048},
+ {name:'WHITE',color:0xf5f4ed,hp:4,speed:.056},
+ {name:'PURPLE',color:0x9855df,hp:4,speed:.064},
+ {name:'CERAMIC',color:0xb8754c,hp:6,speed:.072},
+ {name:'RAINBOW',color:0xff76c7,hp:7,speed:.080}
 ];
 function makeBalloon(){
  const tier=Math.min(BALLOON_TYPES.length-1,Math.floor((wave-1)/2));
@@ -746,10 +746,10 @@ function makeBalloon(){
  const gooShine=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),shineMat);gooShine.position.set(-.10,.08,.265);glueVisual.add(gooShine);
  glueVisual.visible=false;b.add(glueVisual);
  b.position.copy(curve.getPoint(0));b.position.y=.42;
- b.userData={progress:0,colorTier:tier,typeName:kind.name,speed:.12+wave*.008+kind.speed,hp:kind.hp,reward:5,glueVisual,glueUntil:0};
+ b.userData={progress:0,colorTier:tier,typeName:kind.name,speed:.10+wave*.005+kind.speed,hp:kind.hp,reward:5,glueVisual,glueUntil:0};
  scene.add(b);balloons.push(b);
 }
-function startWave(){if(gameOver){status('Game over — use RESET');return;}if(waveRunning){status('Wave active');return;}wave++;spawnQueue=5+wave*2;spawnClock=0;waveRunning=true;status('Wave '+wave+' started');}
+function startWave(){if(gameOver){status('Game over — use RESET');return;}if(waveRunning){status('Wave active');return;}wave++;spawnQueue=4+Math.ceil(wave*1.5);spawnClock=0;waveRunning=true;status('Wave '+wave+' started');}
 function resetGame(){cash=250;lives=20;wave=0;placing=false;placingType=null;showMainMonkeyMenu();waveRunning=false;gameOver=false;spawnQueue=0;spawnClock=0;balloons.forEach(b=>scene.remove(b));balloons=[];darts.forEach(d=>scene.remove(d.mesh));darts=[];monkeys.forEach(m=>scene.remove(m.model));monkeys=[];if(upgradePanel){scene.remove(upgradePanel);upgradePanel=null;selectedMonkey=null;}status('Reset — build then start wave');}
 function select(c){
  scene.updateMatrixWorld(true);
@@ -785,7 +785,7 @@ function select(c){
   }
  }
 }
-function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(renderer.xr.getFrame(),dt);if(waveRunning&&!gameOver){spawnClock-=dt;if(spawnQueue>0&&spawnClock<=0){makeBalloon();spawnQueue--;spawnClock=.65;}balloons.forEach(b=>{const now=clock.elapsedTime;if(b.userData.glueVisual)b.userData.glueVisual.visible=(b.userData.glueUntil||0)>now;if(b.userData.dotUntil>now){b.userData.dotClock=(b.userData.dotClock||0)-dt;if(b.userData.dotClock<=0){damageBalloon(b,b.userData.dotDamage||0);b.userData.dotClock=.5;}}const frozen=(b.userData.freezeUntil||0)>now;const slowed=(b.userData.slowUntil||0)>now;const factor=frozen?0:slowed?(b.userData.slowFactor||.6):1;b.userData.progress+=dt*b.userData.speed*factor;const t=Math.min(b.userData.progress,1);b.position.copy(curve.getPoint(t));b.position.y=.42;if(t>=1){scene.remove(b);b.userData.escaped=true;lives--;status('Balloon escaped -1 life');}});balloons=balloons.filter(b=>!b.userData.escaped);monkeys.forEach(m=>{
+function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(renderer.xr.getFrame(),dt);if(waveRunning&&!gameOver){spawnClock-=dt;if(spawnQueue>0&&spawnClock<=0){makeBalloon();spawnQueue--;spawnClock=.8;}balloons.forEach(b=>{const now=clock.elapsedTime;if(b.userData.glueVisual)b.userData.glueVisual.visible=(b.userData.glueUntil||0)>now;if(b.userData.dotUntil>now){b.userData.dotClock=(b.userData.dotClock||0)-dt;if(b.userData.dotClock<=0){damageBalloon(b,b.userData.dotDamage||0);b.userData.dotClock=.5;}}const frozen=(b.userData.freezeUntil||0)>now;const slowed=(b.userData.slowUntil||0)>now;const factor=frozen?0:slowed?(b.userData.slowFactor||.6):1;b.userData.progress+=dt*b.userData.speed*factor;const t=Math.min(b.userData.progress,1);b.position.copy(curve.getPoint(t));b.position.y=.42;if(t>=1){scene.remove(b);b.userData.escaped=true;lives--;status('Balloon escaped -1 life');}});balloons=balloons.filter(b=>!b.userData.escaped);monkeys.forEach(m=>{
  const targets=balloons.filter(b=>Math.hypot(m.x-b.position.x,m.z-b.position.z)<=m.range);
  const target=targets.sort((a,b)=>Math.hypot(m.x-a.position.x,m.z-a.position.z)-Math.hypot(m.x-b.position.x,m.z-b.position.z))[0];
  if(target){
