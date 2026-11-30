@@ -695,20 +695,38 @@ function addMonkeyTail(group,color=0x87502b){
  const tip=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),fur);tip.position.set(.13,.18,-.27);tail.add(tip);
  group.add(tail);return tail;
 }
+function addTowerPedestal(group,accent=0xe3b45e){
+ const ringMat=texturedMaterial(0x384654,'metal',{metalness:.52,roughness:.30});
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.335,.022,8,36),ringMat);ring.rotation.x=Math.PI/2;ring.position.y=.245;group.add(ring);
+ const accentMat=texturedMaterial(accent,'metal',{metalness:.42,roughness:.32});
+ const trim=new THREE.Mesh(new THREE.TorusGeometry(.285,.009,6,36),accentMat);trim.rotation.x=Math.PI/2;trim.position.y=.256;group.add(trim);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4,bolt=new THREE.Mesh(new THREE.SphereGeometry(.021,10,8),accentMat);bolt.position.set(Math.cos(a)*.32,.245,Math.sin(a)*.32);group.add(bolt);}
+}
+function addMonkeyLegs(group,fur,cloth){
+ const legs=new THREE.Group();legs.position.y=.04;group.add(legs);
+ for(const side of [-1,1]){
+  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.071,.16,4,12),cloth);thigh.position.set(side*.115,.22,0);thigh.rotation.z=side*.10;legs.add(thigh);
+  const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.058,.13,4,12),fur);shin.position.set(side*.12,.105,.025);legs.add(shin);
+  const boot=new THREE.Mesh(new THREE.SphereGeometry(.082,16,12),texturedMaterial(0x392d2a,'leather'));boot.scale.set(1,.62,1.35);boot.position.set(side*.12,.045,.09);legs.add(boot);
+ }
+ return legs;
+}
 function monkey(x,z){
  const g=new THREE.Group(),brown=texturedMaterial(0x8b542b,'fur'),tan=texturedMaterial(0xf0c58c,'fur');
- const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.25,12),new THREE.MeshStandardMaterial({color:0x9b5c28}));base.position.y=.13;g.add(base);
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.25,24),texturedMaterial(0x9b5c28,'leather',{roughness:.75}));base.position.y=.13;g.add(base);addTowerPedestal(g,0xe1ba69);
  const body=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),brown);body.position.y=.48;body.scale.set(.96,1.05,.90);g.add(body);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.245,20,16),brown);head.position.y=.78;g.add(head);
- for(const ex of [-.19,.19]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),tan);ear.position.set(ex,.85,.02);g.add(ear);}
+ for(const ex of [-.19,.19]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),tan);ear.position.set(ex,.85,.02);g.add(ear);const inner=new THREE.Mesh(new THREE.SphereGeometry(.047,12,10),texturedMaterial(0xc77f70,'fur'));inner.position.set(ex*1.12,.85,.074);g.add(inner);}
  const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),tan);muzzle.position.set(0,.76,.2);g.add(muzzle);
  const eyeMat=new THREE.MeshStandardMaterial({color:0x171717});
- for(const ex of [-.075,.075]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),eyeMat);eye.position.set(ex,.81,.196);g.add(eye);}
- addMonkeyOutfitDetails(g,0x356b9f,0xe4bd69);
+ for(const ex of [-.075,.075]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,12,10),eyeMat);eye.position.set(ex,.81,.212);g.add(eye);const brow=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.065,3,8),brown);brow.position.set(ex,.855,.20);brow.rotation.z=ex>0?-.18:.18;g.add(brow);}
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),texturedMaterial(0x59382d,'fur'));nose.position.set(0,.765,.325);g.add(nose);
+ const smileCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.045,.705,.294),new THREE.Vector3(0,.692,.312),new THREE.Vector3(.045,.705,.294)]);g.add(new THREE.Mesh(new THREE.TubeGeometry(smileCurve,10,.006,5,false),new THREE.MeshBasicMaterial({color:0x5c3428})));
+ addMonkeyOutfitDetails(g,0x356b9f,0xe4bd69);addMonkeyLegs(g,brown,texturedMaterial(0x356b9f,'fabric'));
  function makeArm(side){const pivot=new THREE.Group();pivot.position.set(side*.17,.62,0);const arm=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),brown);arm.position.set(side*.035,-.13,.025);arm.scale.set(.90,1.20,.88);pivot.add(arm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),tan);hand.position.set(side*.055,-.255,.05);pivot.add(hand);g.add(pivot);return pivot;}
  const armL=makeArm(-1),armR=makeArm(1),tail=addMonkeyTail(g,0x8b542b);
  g.position.set(x,0,z);scene.add(g);
- const m={type:'dart',x,z,model:g,body,head,armL,armR,tail,pathLevels:[0,0,0],dartCooldown:.72,range:4.5,cool:0,throw:0,phase:monkeys.length*.83,sharp:false,spike:false,ultra:false,damage:1,catapult:null,catapultArm:null};
+ const m={type:'dart',x,z,model:g,body,head,armL,armR,tail,legs:g.children.find(o=>o!==body&&o.type==='Group'),pathLevels:[0,0,0],dartCooldown:.72,range:4.5,cool:0,throw:0,phase:monkeys.length*.83,sharp:false,spike:false,ultra:false,damage:1,catapult:null,catapultArm:null};
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});
  monkeys.push(m);
 }
@@ -732,7 +750,7 @@ function boomerangMonkey(x,z){
  const brown=texturedMaterial(0x87502b,'fur'),tan=texturedMaterial(0xf0c58c,'fur');
  const yellow=texturedMaterial(0xffcf24,'fabric'),gold=texturedMaterial(0xe5a900,'metal',{metalness:.32,roughness:.34});
  const dark=texturedMaterial(0x33251d,'leather'),black=new THREE.MeshStandardMaterial({color:0x171313,roughness:.28});
- const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.25,14),new THREE.MeshStandardMaterial({color:0x9b5c28,roughness:.72}));base.position.y=.13;g.add(base);
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.25,24),texturedMaterial(0x9b5c28,'leather',{roughness:.75}));base.position.y=.13;g.add(base);addTowerPedestal(g,0xe5b62e);
  const body=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),yellow);body.position.y=.49;body.scale.set(.98,1.06,.94);g.add(body);
 
  for(const side of [-1,1]){
@@ -789,12 +807,12 @@ function makeAceAircraft(root,fur,tan,trim){
 function createSpecialMonkey(type,x,z){
  const def=SPECIAL_TOWERS.find(t=>t.id===type);if(!def)return;
  const g=new THREE.Group(),fur=texturedMaterial(0x87502b,'fur'),tan=texturedMaterial(0xf0c58c,'fur'),suit=texturedMaterial(def.color,'fabric'),trim=texturedMaterial(0xf4d16a,'metal',{metalness:.32,roughness:.34}),dark=texturedMaterial(0x252a31,'leather');
- const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.25,14),new THREE.MeshStandardMaterial({color:0x9b5c28}));base.position.y=.13;g.add(base);
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.25,24),texturedMaterial(0x9b5c28,'leather',{roughness:.75}));base.position.y=.13;g.add(base);addTowerPedestal(g,def.color);
  const body=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),suit);body.position.y=.49;body.scale.set(.98,1.06,.94);g.add(body);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.245,20,16),fur);head.position.y=.83;g.add(head);
  const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.13,14,10),tan);muzzle.position.set(0,.78,.20);g.add(muzzle);
- for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),tan);ear.position.set(side*.19,.90,.02);g.add(ear);const eye=new THREE.Mesh(new THREE.SphereGeometry(.024,8,8),dark);eye.position.set(side*.075,.86,.196);g.add(eye);}
- addMonkeyOutfitDetails(g,def.color,0xf4d16a);
+ for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),tan);ear.position.set(side*.19,.90,.02);g.add(ear);const inner=new THREE.Mesh(new THREE.SphereGeometry(.043,10,8),texturedMaterial(0xc77f70,'fur'));inner.position.set(side*.205,.90,.065);g.add(inner);const eye=new THREE.Mesh(new THREE.SphereGeometry(.026,12,10),dark);eye.position.set(side*.075,.86,.213);g.add(eye);const brow=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.06,3,8),fur);brow.position.set(side*.075,.90,.205);brow.rotation.z=side*-.15;g.add(brow);}
+ addMonkeyOutfitDetails(g,def.color,0xf4d16a);addMonkeyLegs(g,fur,suit);
  function arm(side){const p=new THREE.Group();p.position.set(side*.19,.65,.015);g.add(p);const sleeve=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),suit);sleeve.position.set(0,-.10,.02);sleeve.scale.set(.92,1.18,.90);p.add(sleeve);const hand=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),tan);hand.position.set(0,-.25,.06);p.add(hand);return p;}
  const armL=arm(-1),armR=arm(1),tail=addMonkeyTail(g,0x87502b);
  const box=(w,h,d,color,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.68}));q.position.set(x,y,z);g.add(q);return q;};
@@ -842,7 +860,7 @@ function createSpecialMonkey(type,x,z){
   }
  }
  g.position.set(x,0,z);scene.add(g);
- const m={type,x,z,model:g,body,head,armL,armR,tail,pathLevels:[0,0,0],plane:acePlane,wingmen:[],barrelRig,companion:g.userData.beastPet||null,range:def.range,cool:0,throw:0,phase:monkeys.length*.71,damage:def.damage,cooldown:def.cooldown,projectileSpeed:def.speed,upgradeLevel:0,volley:type==='tack'?2:1,pierce:1,splash:0,chain:0,slowFactor:type==='glue'?.55:.65,slowDuration:type==='glue'?2.1:1.6,dotDamage:0,dotDuration:0,incomeAmount:type==='banker'?5:0,incomeInterval:6,incomeClock:6,freezeAll:false,sentryCount:0};
+ const m={type,x,z,model:g,body,head,armL,armR,tail,legs:g.children.find(o=>o!==body&&o.type==='Group'),pathLevels:[0,0,0],plane:acePlane,wingmen:[],barrelRig,companion:g.userData.beastPet||null,range:def.range,cool:0,throw:0,phase:monkeys.length*.71,damage:def.damage,cooldown:def.cooldown,projectileSpeed:def.speed,upgradeLevel:0,volley:type==='tack'?2:1,pierce:1,splash:0,chain:0,slowFactor:type==='glue'?.55:.65,slowDuration:type==='glue'?2.1:1.6,dotDamage:0,dotDuration:0,incomeAmount:type==='banker'?5:0,incomeInterval:6,incomeClock:6,freezeAll:false,sentryCount:0};
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});monkeys.push(m);return m;
 }
 function makeSpecialProjectile(type){
