@@ -823,16 +823,21 @@ function makeDartProjectile(){
  addProjectileTrail(dart,0xffdc72);return dart;
 }
 const BALLOON_TYPES=[
- {name:'RED',color:0xff3856,hp:1,speed:.000},
- {name:'BLUE',color:0x45aaff,hp:1,speed:.010},
- {name:'GREEN',color:0x55d878,hp:2,speed:.018},
- {name:'YELLOW',color:0xffdd44,hp:2,speed:.028},
- {name:'PINK',color:0xff72ad,hp:3,speed:.040},
- {name:'BLACK',color:0x252936,hp:3,speed:.048},
- {name:'WHITE',color:0xf5f4ed,hp:4,speed:.056},
- {name:'PURPLE',color:0x9855df,hp:4,speed:.064},
- {name:'CERAMIC',color:0xb8754c,hp:6,speed:.072},
- {name:'RAINBOW',color:0xff76c7,hp:7,speed:.080}
+ {name:'RED',color:0xff3856,hp:1,speed:.000,reward:5},
+ {name:'BLUE',color:0x45aaff,hp:1,speed:.010,reward:6},
+ {name:'GREEN',color:0x55d878,hp:2,speed:.018,reward:7},
+ {name:'YELLOW',color:0xffdd44,hp:2,speed:.028,reward:8},
+ {name:'PINK',color:0xff72ad,hp:3,speed:.040,reward:9},
+ {name:'BLACK',color:0x252936,hp:3,speed:.048,reward:10},
+ {name:'WHITE',color:0xf5f4ed,hp:4,speed:.056,reward:10},
+ {name:'PURPLE',color:0x9855df,hp:4,speed:.064,reward:11},
+ {name:'CERAMIC',color:0xb8754c,hp:6,speed:.072,reward:14,armored:true},
+ {name:'RAINBOW',color:0xff76c7,hp:7,speed:.080,reward:16},
+ {name:'LEAD',color:0x657080,hp:8,speed:.060,reward:18,armored:true},
+ {name:'FORTIFIED',color:0xb5c0ce,hp:11,speed:.055,reward:22,armored:true},
+ {name:'MOAB',color:0x438fc8,hp:16,speed:.044,reward:30,size:1.38,boss:true},
+ {name:'BFB',color:0xb94142,hp:24,speed:.038,reward:42,size:1.62,boss:true},
+ {name:'ZOMG',color:0x333b70,hp:36,speed:.032,reward:60,size:1.92,boss:true}
 ];
 function makeBalloon(){
  const tier=Math.min(BALLOON_TYPES.length-1,Math.floor((wave-1)/2));
@@ -872,6 +877,8 @@ function makeBalloon(){
    band.rotation.x=Math.PI/2;band.position.y=(i-2)*.075;b.add(band);
   });
  }
+ if(kind.armored){const armor=new THREE.MeshStandardMaterial({color:kind.name==='LEAD'?0x596474:0xd6e0ec,metalness:.55,roughness:.34});for(const y of [-.08,.08]){const band=new THREE.Mesh(new THREE.TorusGeometry(.255,.035,8,28),armor);band.rotation.x=Math.PI/2;band.position.y=y;b.add(band);}}
+ if(kind.boss){const plateMat=new THREE.MeshStandardMaterial({color:kind.color,metalness:.25,roughness:.38});for(const side of [-1,1]){const fin=new THREE.Mesh(new THREE.ConeGeometry(.12,.42,8),plateMat);fin.position.set(side*.25,.03,-.04);fin.rotation.z=side*Math.PI/2;b.add(fin);}const band=new THREE.Mesh(new THREE.TorusGeometry(.25,.045,8,28),plateMat);band.rotation.x=Math.PI/2;band.position.y=.02;b.add(band);}
  // A hidden slime overlay is enabled by Glue Monkey hits.
  const glueVisual=new THREE.Group();
  const gooMat=new THREE.MeshPhysicalMaterial({color:0x91e34a,roughness:.22,metalness:.02,transparent:true,opacity:.88,clearcoat:.8});
@@ -881,11 +888,11 @@ function makeBalloon(){
  });
  const gooShine=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),shineMat);gooShine.position.set(-.10,.08,.265);glueVisual.add(gooShine);
  glueVisual.visible=false;b.add(glueVisual);
- b.position.copy(curve.getPoint(0));b.position.y=.42;
- b.userData={progress:0,colorTier:tier,typeName:kind.name,speed:.10+wave*.005+kind.speed,hp:kind.hp,reward:5,glueVisual,glueUntil:0};
+ b.scale.setScalar(kind.size||1);b.position.copy(curve.getPoint(0));b.position.y=.56;
+ b.userData={progress:0,colorTier:tier,typeName:kind.name,speed:.10+wave*.005+kind.speed,hp:kind.hp,reward:kind.reward||5,glueVisual,glueUntil:0,wobble:Math.random()*Math.PI*2};
  scene.add(b);balloons.push(b);
 }
-function startWave(){if(gameOver){status('Game over — use RESET');return;}if(waveRunning){status('Wave active');return;}wave++;spawnQueue=4+Math.ceil(wave*1.5);spawnClock=0;waveRunning=true;status('Wave '+wave+' started');}
+function startWave(){if(gameOver){status('Game over — use RESET');return;}if(waveRunning){status('Wave active');return;}wave++;spawnQueue=6+Math.ceil(wave*1.8);spawnClock=0;waveRunning=true;playSfx('wave');status('Wave '+wave+' started');}
 function resetGame(){cash=sandboxMode?999999:250;lives=sandboxMode?999:20;wave=0;placing=false;placingType=null;showMainMonkeyMenu();waveRunning=false;gameOver=false;spawnQueue=0;spawnClock=0;balloons.forEach(b=>scene.remove(b));balloons=[];darts.forEach(d=>scene.remove(d.mesh));darts=[];monkeys.forEach(m=>scene.remove(m.model));monkeys=[];if(upgradePanel){scene.remove(upgradePanel);upgradePanel=null;selectedMonkey=null;}status('Reset — build then start wave');}
 function select(c){
  scene.updateMatrixWorld(true);
@@ -921,7 +928,7 @@ function select(c){
   }
  }
 }
-function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(renderer.xr.getFrame(),dt);if(waveRunning&&!gameOver){spawnClock-=dt;if(spawnQueue>0&&spawnClock<=0){makeBalloon();spawnQueue--;spawnClock=.8;}balloons.forEach(b=>{const now=clock.elapsedTime;if(b.userData.glueVisual)b.userData.glueVisual.visible=(b.userData.glueUntil||0)>now;if(b.userData.dotUntil>now){b.userData.dotClock=(b.userData.dotClock||0)-dt;if(b.userData.dotClock<=0){damageBalloon(b,b.userData.dotDamage||0);b.userData.dotClock=.5;}}const frozen=(b.userData.freezeUntil||0)>now;const slowed=(b.userData.slowUntil||0)>now;const factor=frozen?0:slowed?(b.userData.slowFactor||.6):1;b.userData.progress+=dt*b.userData.speed*factor;const t=Math.min(b.userData.progress,1);b.position.copy(curve.getPoint(t));b.position.y=.42;if(t>=1){scene.remove(b);b.userData.escaped=true;if(!sandboxMode){lives--;status('Balloon escaped -1 life');}}});balloons=balloons.filter(b=>!b.userData.escaped);monkeys.forEach(m=>{
+function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(renderer.xr.getFrame(),dt);if(waveRunning&&!gameOver){spawnClock-=dt;if(spawnQueue>0&&spawnClock<=0){makeBalloon();spawnQueue--;spawnClock=.66;}balloons.forEach(b=>{const now=clock.elapsedTime;if(b.userData.glueVisual)b.userData.glueVisual.visible=(b.userData.glueUntil||0)>now;if(b.userData.dotUntil>now){b.userData.dotClock=(b.userData.dotClock||0)-dt;if(b.userData.dotClock<=0){damageBalloon(b,b.userData.dotDamage||0);b.userData.dotClock=.5;}}const frozen=(b.userData.freezeUntil||0)>now;const slowed=(b.userData.slowUntil||0)>now;const factor=frozen?0:slowed?(b.userData.slowFactor||.6):1;b.userData.progress+=dt*b.userData.speed*factor;const t=Math.min(b.userData.progress,1);b.position.copy(curve.getPoint(t));b.position.y=.56;b.rotation.z=Math.sin(now*3+b.userData.wobble)*.045;b.rotation.y=Math.sin(now*1.7+b.userData.wobble)*.07;if(t>=1){scene.remove(b);b.userData.escaped=true;if(!sandboxMode){lives--;status('Balloon escaped -1 life');}}});balloons=balloons.filter(b=>!b.userData.escaped);monkeys.forEach(m=>{
  const targets=balloons.filter(b=>Math.hypot(m.x-b.position.x,m.z-b.position.z)<=m.range);
  const target=targets.sort((a,b)=>Math.hypot(m.x-a.position.x,m.z-a.position.z)-Math.hypot(m.x-b.position.x,m.z-b.position.z))[0];
  if(target){
