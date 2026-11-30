@@ -191,8 +191,8 @@ function texturedMaterial(color,kind='fabric',options={}){
 function labelTex(t){
  const c=document.createElement('canvas');c.width=768;c.height=128;
  const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.fillStyle='#ffffff';
- let size=54;x.font='700 '+size+'px Arial';
- while(x.measureText(t).width>730&&size>22){size-=2;x.font='700 '+size+'px Arial';}
+ let size=54;x.font='700 '+size+'px "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif';
+ while(x.measureText(t).width>730&&size>22){size-=2;x.font='700 '+size+'px "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif';}
  x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(0,0,0,.42)';x.shadowBlur=3;x.shadowOffsetY=2;
  x.fillText(t,384,64,730);
  const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
@@ -526,6 +526,101 @@ function addUniqueTierFiveForm(m,pathIndex){
  g.userData.uniqueTierFivePath=pathIndex;
 }
 function CylinderGeometrySafe(radiusTop,radiusBottom,height,radialSegments){return new THREE.CylinderGeometry(radiusTop,radiusBottom,height,radialSegments);}
+function addRoundTowerUpgradeDetails(m,pathIndex,tier){
+ if(!m||!m.model)return;
+ const defs=PLACEABLE_TOWERS.find(t=>t.id===m.type);
+ const towerColor=defs?defs.color:0x8c9fb4;
+ const pathColor=TOWER_PATH_COLORS[pathIndex];
+ const accent=new THREE.Color(towerColor).lerp(new THREE.Color(pathColor),.58);
+ const accentMat=new THREE.MeshStandardMaterial({color:accent,metalness:.28,roughness:.34,emissive:accent,emissiveIntensity:.045});
+ const softMat=new THREE.MeshStandardMaterial({color:accent.clone().lerp(new THREE.Color(0xffffff),.28),metalness:.12,roughness:.48});
+ const darkMat=new THREE.MeshStandardMaterial({color:accent.clone().multiplyScalar(.46),metalness:.32,roughness:.42});
+ const target=m.type==='ace'&&m.plane?m.plane:m.model;
+ const list=m.towerIdentityGear||(m.towerIdentityGear=[]);
+ const add=(geo,material,pos,scale=[1,1,1],rot=[0,0,0])=>{
+  const o=new THREE.Mesh(geo,material);o.position.set(...pos);o.scale.set(...scale);o.rotation.set(...rot);
+  o.castShadow=true;o.receiveShadow=true;target.add(o);list.push(o);return o;
+ };
+ const bead=(x,y,z,r=.075,material=accentMat,scale=[1,1,1])=>add(new THREE.SphereGeometry(r,16,12),material,[x,y,z],scale);
+ const capsule=(x,y,z,r=.055,len=.20,material=softMat,rot=[0,0,0])=>add(new THREE.CapsuleGeometry(r,len,4,10),material,[x,y,z],[1,1,1],rot);
+ const ring=(x,y,z,r=.15,material=accentMat,rot=[Math.PI/2,0,0])=>add(new THREE.TorusGeometry(r,.018,8,24),material,[x,y,z],[1,1,1],rot);
+ const t=.78+tier*.12,side=pathIndex===0?-1:pathIndex===1?1:0;
+ // Each monkey receives a different rounded silhouette language, not a shared upgrade ring.
+ switch(m.type){
+ case 'dart':
+  bead(-.22,.68,.12,.09,accentMat,[1.25,.82,.72]);bead(.22,.68,.12,.09,accentMat,[1.25,.82,.72]);
+  capsule(side*.24,.48,.18,.065,.18,softMat,[0,0,side*.25]);bead(0,.91,.20,.075,accentMat,[1.15,.72,.55]);break;
+ case 'boomerang':
+  capsule(side*.27,.67,.18,.055,.30,accentMat,[0,0,side*.8]);ring(0,.76,-.22,.18,softMat,[0,0,0]);
+  bead(0,.55,-.29,.105,darkMat,[1.4,.75,.8]);break;
+ case 'ninja':
+  capsule(-.22,.68,.12,.055,.20,darkMat,[0,0,-.3]);capsule(.22,.68,.12,.055,.20,darkMat,[0,0,.3]);
+  bead(0,.90,.18,.065,accentMat,[1.5,.65,.6]);ring(0,.46,.04,.16,softMat,[Math.PI/2,0,0]);break;
+ case 'ice':
+  bead(-.24,.70,.10,.105,accentMat,[.8,1.25,.75]);bead(.24,.70,.10,.105,softMat,[.8,1.25,.75]);
+  bead(0,.96,-.04,.10,softMat,[.72,1.15,.72]);capsule(side*.30,.48,.08,.05,.24,accentMat);break;
+ case 'wizard':
+  ring(0,1.02,0,.20,accentMat,[0,0,0]);bead(0,1.07,.14,.09,softMat,[1,1,.8]);
+  capsule(.30,.67,.09,.045,.32,darkMat,[0,0,-.16]);bead(.30,.88,.10,.09,accentMat);break;
+ case 'sniper':
+  capsule(.28,.70,.28,.045,.48,accentMat,[Math.PI/2,0,0]);bead(.28,.70,.51,.075,softMat,[1,1,.7]);
+  bead(-.22,.61,-.05,.12,darkMat,[1.25,.8,1]);ring(0,.47,-.28,.15,softMat,[Math.PI/2,0,0]);break;
+ case 'bomb':
+  bead(0,.53,-.30,.19,darkMat,[1.15,1,.9]);capsule(0,.78,-.30,.035,.16,accentMat);
+  bead(0,.91,-.30,.045,softMat);bead(side*.28,.66,.10,.08,accentMat);break;
+ case 'glue':
+  add(new THREE.CylinderGeometry(.095,.13,.26,16),accentMat,[side*.24,.55,-.23],[1,1,1],[0,0,0]);
+  bead(side*.24,.71,-.23,.075,softMat);bead(-side*.22,.48,.20,.075,accentMat);bead(-side*.30,.61,.20,.045,softMat);break;
+ case 'electric':
+  ring(0,.85,-.08,.21,accentMat,[Math.PI/2,0,0]);bead(0,1.03,-.08,.10,softMat);
+  bead(-.26,.66,.08,.075,accentMat);bead(.26,.66,.08,.075,accentMat);break;
+ case 'fire':
+  bead(0,.95,.06,.105,accentMat,[.85,1.3,.8]);capsule(-.24,.65,.10,.06,.23,softMat,[0,0,-.18]);
+  capsule(.24,.65,.10,.06,.23,softMat,[0,0,.18]);bead(side*.28,.48,-.20,.08,darkMat);break;
+ case 'engineer':
+  ring(0,.43,-.08,.20,darkMat,[Math.PI/2,0,0]);bead(-.23,.67,.10,.075,accentMat);
+  bead(.23,.67,.10,.075,softMat);capsule(side*.28,.83,.10,.045,.19,accentMat,[0,0,-side*.4]);break;
+ case 'banker':
+  capsule(0,.43,-.27,.11,.22,darkMat,[Math.PI/2,0,0]);bead(-.22,.68,.12,.10,accentMat,[1,.45,1]);
+  bead(.22,.68,.12,.10,softMat,[1,.45,1]);ring(0,.90,-.05,.13,accentMat,[Math.PI/2,0,0]);break;
+ case 'tack':
+  ring(0,.54,-.25,.20,accentMat,[Math.PI/2,0,0]);bead(-.22,.65,.15,.07,softMat);
+  bead(.22,.65,.15,.07,softMat);bead(0,.91,.11,.075,accentMat);break;
+ case 'super':
+  bead(-.25,.68,.10,.12,accentMat,[1,.8,.9]);bead(.25,.68,.10,.12,softMat,[1,.8,.9]);
+  bead(0,.90,.20,.105,accentMat);ring(0,.46,-.20,.17,softMat,[Math.PI/2,0,0]);break;
+ case 'dartling':
+  capsule(-.15,.68,.27,.055,.42,accentMat,[Math.PI/2,0,0]);capsule(.15,.68,.27,.055,.42,softMat,[Math.PI/2,0,0]);
+  bead(-.15,.68,.49,.06,darkMat);bead(.15,.68,.49,.06,darkMat);break;
+ case 'alchemist':
+  bead(-.23,.58,-.24,.11,accentMat,[.72,1.3,.72]);bead(.23,.58,-.24,.11,softMat,[.72,1.3,.72]);
+  bead(0,.83,-.24,.06,accentMat);capsule(side*.27,.66,.10,.05,.22,darkMat);break;
+ case 'druid':
+  bead(-.26,.70,.02,.13,accentMat,[.8,1.2,.7]);bead(.26,.70,.02,.13,softMat,[.8,1.2,.7]);
+  ring(0,.94,-.03,.18,accentMat,[0,0,0]);bead(0,.95,.13,.065,softMat);break;
+ case 'mortar':
+  add(new THREE.CylinderGeometry(.065,.075,.30,14),accentMat,[-.22,.63,-.23],[1,1,1],[0,0,Math.PI/2]);
+  add(new THREE.CylinderGeometry(.065,.075,.30,14),softMat,[.22,.63,-.23],[1,1,1],[0,0,Math.PI/2]);
+  bead(0,.92,-.05,.09,accentMat);break;
+ case 'ace':
+  ring(0,.05,-.35,.22,accentMat,[Math.PI/2,0,0]);bead(side*.35,.03,.08,.075,softMat);
+  capsule(-side*.30,.04,-.20,.045,.23,darkMat,[0,Math.PI/2,0]);break;
+ case 'beast':
+  capsule(-.25,.65,.12,.07,.24,accentMat,[0,0,-.25]);capsule(.25,.65,.12,.07,.24,softMat,[0,0,.25]);
+  bead(0,.91,.12,.11,accentMat,[1.25,.8,.8]);ring(0,.45,-.18,.16,darkMat,[Math.PI/2,0,0]);break;
+ case 'crystal':
+  bead(-.23,.72,.10,.10,accentMat,[.75,1.2,.75]);bead(.23,.72,.10,.10,softMat,[.75,1.2,.75]);
+  add(new THREE.OctahedronGeometry(.10,1),accentMat,[0,.95,-.05],[1,1.15,1]);break;
+ case 'cannon':
+  ring(.28,.69,.20,.12,accentMat,[Math.PI/2,0,0]);ring(-.28,.69,.20,.12,softMat,[Math.PI/2,0,0]);
+  add(new THREE.CylinderGeometry(.10,.12,.24,16),darkMat,[.30,.66,.24],[1,1,1],[Math.PI/2,0,0]);
+  bead(0,.92,-.04,.09,accentMat);break;
+ default:
+  bead(0,.65,.12,.10,accentMat);
+ }
+ target.userData.lastTowerUpgradeTier=tier;
+ target.userData.lastTowerUpgradePath=pathIndex;
+}
 function evolveMonkeyAppearance(m,pathIndex,tier){
  if(!m||!m.model)return;
  m.evolutionGear=m.evolutionGear||[[],[],[]];
@@ -551,6 +646,7 @@ function evolveMonkeyAppearance(m,pathIndex,tier){
   if(tier===4){add(new THREE.BoxGeometry(.42,.34,.24),metal,[0,.52,-.31],[1.15,1.1,1]);add(new THREE.ConeGeometry(.16,.24,8),gold,[0,1.15,.04],[1,1,1]);}
   if(tier===5){add(new THREE.BoxGeometry(.48,.42,.30),gold,[0,.52,-.32],[1.15,1.12,1]);add(new THREE.CapsuleGeometry(.12,.30,4,8),metal,[.32,.69,.10],[1,1,1]);}
  }
+ addRoundTowerUpgradeDetails(m,pathIndex,tier);
  if(tier===5)addUniqueTierFiveForm(m,pathIndex);
  // Gradual body/posture evolution (no cosmetic ring/glow layers).
  const total=(m.pathLevels||[0,0,0]).reduce((a,b)=>a+b,0);m.body.userData.baseEvolutionScale=m.body.userData.baseEvolutionScale||m.body.scale.clone();m.head.userData.baseEvolutionScale=m.head.userData.baseEvolutionScale||m.head.scale.clone();m.body.scale.copy(m.body.userData.baseEvolutionScale).multiplyScalar(1+Math.min(.28,total*.018));m.head.scale.copy(m.head.userData.baseEvolutionScale).multiplyScalar(1+Math.min(.12,total*.008));
@@ -673,11 +769,12 @@ function scrollTowerMenu(amount){
  if(mainMenuGroup)mainMenuGroup.visible=false;
 }
 function compactTowerLabel(text){
- const c=document.createElement('canvas');c.width=512;c.height=128;
+ const c=document.createElement('canvas');c.width=768;c.height=128;
  const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
- x.fillStyle='white';x.font='bold 31px Arial';
- x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,64,490);
- return new THREE.CanvasTexture(c);
+ x.fillStyle='white';let size=34;x.font='700 '+size+'px "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif';
+ while(x.measureText(text).width>720&&size>18){size-=1;x.font='700 '+size+'px "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif';}
+ x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=2;x.fillText(text,384,64,720);
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
 }
 function setTowerMenuRow(row,tower){
  row.group.visible=!!tower;
@@ -704,7 +801,7 @@ function addTowerMenuRow(y){
  const rowGroup=new THREE.Group();monkeyMenuGroup.add(rowGroup);
  const plate=new THREE.Mesh(roundedMenuGeometry(.565,.098,.035,.025),new THREE.MeshStandardMaterial({color:0x2866c7,roughness:.7}));
  plate.position.set(-.025,y,.045);rowGroup.add(plate);
- const label=new THREE.Mesh(new THREE.PlaneGeometry(.54,.079),new THREE.MeshBasicMaterial({map:null,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+ const label=new THREE.Mesh(new THREE.PlaneGeometry(.54,.09),new THREE.MeshBasicMaterial({map:null,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
  label.position.set(-.025,y,.064);rowGroup.add(label);
  const hit=new THREE.Mesh(new THREE.PlaneGeometry(.60,.115),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
  hit.position.set(-.025,y,.088);hit.renderOrder=1000;rowGroup.add(hit);
