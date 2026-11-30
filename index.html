@@ -343,7 +343,16 @@ function init(){
  addButton('START WAVE',-.005,0x19864b,startWave,mainMenuGroup);
  addButton('RESET GAME',-.165,0xb54b43,resetGame,mainMenuGroup);
  monkeyMenuGroup=new THREE.Group();menuGroup.add(monkeyMenuGroup);buildPlaceableMonkeyMenu();
- const c0=renderer.xr.getController(0),c1=renderer.xr.getController(1);[c0,c1].forEach((c,i)=>{c.addEventListener('selectstart',()=>select(c));scene.add(c);const ray=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-4)]),new THREE.LineBasicMaterial({color:0xffffff}));c.add(ray);controllers.push(c);});c0.add(menuGroup);
+ const c0=renderer.xr.getController(0),c1=renderer.xr.getController(1);
+[c0,c1].forEach(c=>{
+ c.userData.selectHandled=false;
+ c.addEventListener('selectstart',()=>{c.userData.selectHandled=true;select(c);});
+ c.addEventListener('select',()=>{if(!c.userData.selectHandled)select(c);c.userData.selectHandled=false;});
+ c.addEventListener('selectend',()=>{c.userData.selectHandled=false;});
+ scene.add(c);
+ const ray=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-5)]),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.85}));
+ ray.userData.isControllerRay=true;c.add(ray);controllers.push(c);
+});c0.add(menuGroup);
  wristUpdate();clock=new THREE.Clock();renderer.setAnimationLoop(()=>render());
 }
 function monkey(x,z){
@@ -492,21 +501,35 @@ function makeBalloon(){const tier=Math.min(4,Math.floor((wave-1)/2));const color
 function startWave(){if(gameOver){status('Game over — use RESET');return;}if(waveRunning){status('Wave active');return;}wave++;spawnQueue=5+wave*2;spawnClock=0;waveRunning=true;status('Wave '+wave+' started');}
 function resetGame(){cash=250;lives=20;wave=0;placing=false;placingType=null;showMainMonkeyMenu();waveRunning=false;gameOver=false;spawnQueue=0;spawnClock=0;balloons.forEach(b=>scene.remove(b));balloons=[];darts.forEach(d=>scene.remove(d.mesh));darts=[];monkeys.forEach(m=>scene.remove(m.model));monkeys=[];if(upgradePanel){scene.remove(upgradePanel);upgradePanel=null;selectedMonkey=null;}status('Reset — build then start wave');}
 function select(c){
+ scene.updateMatrixWorld(true);
+ c.updateWorldMatrix(true,false);
  const rot=new THREE.Matrix4().extractRotation(c.matrixWorld);
  raycaster.ray.origin.setFromMatrixPosition(c.matrixWorld);
  raycaster.ray.direction.set(0,0,-1).applyMatrix4(rot);
- for(const hit of raycaster.intersectObjects(scene.children,true)){
-  if(hit.object.userData.action){hit.object.userData.action();return;}
-  if(hit.object.userData.monkey){showUpgradeMenu(hit.object.userData.monkey);return;}
- }
+ raycaster.near=0;raycaster.far=20;
+ const interactive=[];
+ scene.traverse(o=>{
+  if(!o.isMesh||typeof o.userData.action!=='function')return;
+  let visible=true,node=o;
+  while(node&&node!==scene){if(!node.visible){visible=false;break;}node=node.parent;}
+  if(visible)interactive.push(o);
+ });
+ const actionHits=raycaster.intersectObjects(interactive,false);
+ if(actionHits.length){actionHits[0].object.userData.action();return;}
+ const monkeyRoots=monkeys.filter(m=>m.model&&m.model.visible).map(m=>m.model);
+ const monkeyHits=raycaster.intersectObjects(monkeyRoots,true);
+ if(monkeyHits.length){const m=monkeyHits[0].object.userData.monkey;if(m){showUpgradeMenu(m);return;}}
  if(placing&&!gameOver){
-  const hit=raycaster.intersectObject(ground,false)[0];
-  if(hit){
+  const groundHit=raycaster.intersectObject(ground,false)[0];
+  if(groundHit){
    const tower=PLACEABLE_TOWERS.find(t=>t.id===placingType);
-   if(tower&&cash>=tower.cost&&!monkeys.some(m=>Math.hypot(m.x-hit.point.x,m.z-hit.point.z)<1)){
-    if(tower.id==='boomerang')boomerangMonkey(hit.point.x,hit.point.z);else if(tower.id==='dart')monkey(hit.point.x,hit.point.z);else createSpecialMonkey(tower.id,hit.point.x,hit.point.z);cash-=tower.cost;placing=false;placingType=null;status(tower.name+' placed');
+   if(tower&&cash>=tower.cost&&!monkeys.some(m=>Math.hypot(m.x-groundHit.point.x,m.z-groundHit.point.z)<1)){
+    if(tower.id==='boomerang')boomerangMonkey(groundHit.point.x,groundHit.point.z);
+    else if(tower.id==='dart')monkey(groundHit.point.x,groundHit.point.z);
+    else createSpecialMonkey(tower.id,groundHit.point.x,groundHit.point.z);
+    cash-=tower.cost;placing=false;placingType=null;status(tower.name+' placed');
    }else if(!tower)status('Choose a monkey from the MONKEYS menu');
-   else if(cash<tower.cost)status('Need '+String.fromCharCode(36)+tower.cost+' to place '+tower.name);
+   else if(cash<tower.cost)status('Need $'+tower.cost+' to place '+tower.name);
    else status('Too close to another monkey');
   }
  }
