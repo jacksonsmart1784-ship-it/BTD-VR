@@ -1254,13 +1254,47 @@ function makeSpecialProjectile(type){
  group.userData.spin=group;addProjectileTrail(group,color);return group;
 }
 function addMonkeyUpgradeVisual(m,level,color=null){
+ m.upgradeVisuals=m.upgradeVisuals||[];
+ if(m.type==='ice'){
+  // Frost accumulates directly onto the monkey and grows outward with each permanent upgrade.
+  const frostMat=new THREE.MeshStandardMaterial({color:0xe8fbff,roughness:.28,metalness:.04});
+  const iceMat=new THREE.MeshPhysicalMaterial({color:0x9deeff,roughness:.16,metalness:.12,transparent:true,opacity:.82,clearcoat:1});
+  const frost=new THREE.Group();frost.name='PermanentFrostTier'+level;m.model.add(frost);
+  const snowballs=[
+   [-.19,.92,.10,.12], [.18,.91,.08,.13], [-.23,.58,.08,.12],[.24,.58,.08,.12],
+   [-.12,.40,.06,.11],[.13,.40,.06,.11],[0,1.05,-.06,.10]
+  ];
+  snowballs.slice(0,3+level*2).forEach((p,i)=>{
+   const clump=new THREE.Mesh(new THREE.SphereGeometry(p[3],16,12),frostMat);
+   clump.position.set(p[0],p[1],p[2]);clump.scale.set(1.15,.75,1);clump.castShadow=true;frost.add(clump);
+  });
+  // Ice crystals sprout from the fur/gear rather than floating as UI decorations.
+  for(let i=0;i<level+1;i++){
+   const crystal=new THREE.Mesh(new THREE.ConeGeometry(.045+level*.012,.17+level*.045,6),iceMat);
+   crystal.position.set((i%2?1:-1)*(.18+i*.035),.67+i*.07,-.03);
+   crystal.rotation.z=(i%2?-.25:.25);crystal.castShadow=true;frost.add(crystal);
+  }
+  // Snowfall aura gets wider and denser permanently as the tower is upgraded.
+  const snow=new THREE.Group();snow.name='FrostSnowAura';frost.add(snow);
+  const snowMat=new THREE.MeshBasicMaterial({color:0xe9fbff});
+  const count=level*9;
+  for(let i=0;i<count;i++){
+   const flake=new THREE.Mesh(new THREE.SphereGeometry(.018+(i%3)*.006,8,6),snowMat);
+   const angle=i*2.399963,rad=.32+level*.13+(i%4)*.035;
+   flake.position.set(Math.cos(angle)*rad,.42+(i%9)*.095,Math.sin(angle)*rad);
+   snow.add(flake);
+  }
+  frost.scale.setScalar(.72+level*.16);frost.position.y=-.03;
+  m.upgradeVisuals.push(frost);m.frostUpgradeLevel=level;
+  playSfx('upgrade');return;
+ }
  const shades=[0xffd65a,0x63dcff,0xd58aff],tone=color||shades[Math.min(2,level-1)];
  const trim=new THREE.MeshStandardMaterial({color:tone,metalness:.28,roughness:.32,emissive:tone,emissiveIntensity:.18});
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.235+level*.012,.018,8,24),trim);
  ring.position.set(0,.50+level*.055,.205);ring.scale.set(1,.88,.65);m.model.add(ring);
  const badge=new THREE.Mesh(new THREE.SphereGeometry(.045+level*.006,12,10),trim);
  badge.position.set(level%2?-.19:.19,.70+level*.045,.14);m.model.add(badge);
- m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(ring,badge);playSfx('upgrade');
+ m.upgradeVisuals.push(ring,badge);playSfx('upgrade');
 }
 function applySpecialUpgrade(m){
  const n=++m.upgradeLevel;
