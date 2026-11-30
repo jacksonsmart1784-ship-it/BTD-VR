@@ -201,7 +201,13 @@ function texturedMaterial(color,kind='fabric',options={}){
  }
  return new THREE.MeshStandardMaterial({color:0xffffff,map:modelTexture(kind,color),roughness:kind==='metal'?.34:kind==='rubber'?.24:.78,...options});
 }
-function labelTex(t){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='white';let size=44;x.font='bold '+size+'px Arial';while(x.measureText(t).width>480&&size>20){size-=2;x.font='bold '+size+'px Arial';}x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,64);return new THREE.CanvasTexture(c);}
+function labelTex(t){
+ const c=document.createElement('canvas');c.width=768;c.height=128;const x=c.getContext('2d');
+ x.clearRect(0,0,c.width,c.height);x.fillStyle='#ffffff';let size=48;x.font='bold '+size+'px Arial';
+ while(x.measureText(t).width>730&&size>20){size-=2;x.font='bold '+size+'px Arial';}
+ x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(0,0,0,.38)';x.shadowBlur=2;x.fillText(t,384,64,730);
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
+}
 function roundedMenuGeometry(width,height,depth=.035,radius=.035){
  const hw=width/2,hh=height/2,r=Math.max(.002,Math.min(radius,hw,hh));
  const shape=new THREE.Shape();
@@ -209,7 +215,9 @@ function roundedMenuGeometry(width,height,depth=.035,radius=.035){
  shape.lineTo(hw,hh-r);shape.quadraticCurveTo(hw,hh,hw-r,hh);
  shape.lineTo(-hw+r,hh);shape.quadraticCurveTo(-hw,hh,-hw,hh-r);
  shape.lineTo(-hw,-hh+r);shape.quadraticCurveTo(-hw,-hh,-hw+r,-hh);
- return new THREE.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:true,bevelSegments:4,bevelThickness:.006,bevelSize:.004,curveSegments:12});
+ const geometry=new THREE.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:true,bevelSegments:4,bevelThickness:.006,bevelSize:.004,curveSegments:12});
+ geometry.translate(0,0,-depth/2);
+ return geometry;
 }
 function addMenuHover(hit,targets){
  if(!hit)return;hit.userData.hoverTargets=targets||[];
@@ -616,7 +624,21 @@ function toggleSandbox(){
  placing=false;placingType=null;updateModeButtonLabels();wristUpdate();
  status(sandboxMode?'SANDBOX ON — free towers, upgrades and unlimited lives':'SANDBOX OFF — normal cash and lives');
 }
+function bringHandMenuTextForward(){
+ [mainMenuGroup,monkeyMenuGroup,mapMenuGroup].filter(Boolean).forEach(group=>{
+  group.traverse(object=>{
+   if(!object.isMesh||!object.material)return;
+   const materials=Array.isArray(object.material)?object.material:[object.material];
+   if(!materials.some(material=>material&&material.map))return;
+   materials.forEach(material=>{
+    if(material&&material.map){material.depthTest=false;material.depthWrite=false;material.needsUpdate=true;}
+   });
+   object.renderOrder=30;
+  });
+ });
+}
 function initializeHandMenuMotion(initialPage){
+ bringHandMenuTextForward();
  const pages=[mainMenuGroup,monkeyMenuGroup,mapMenuGroup].filter(Boolean);
  pages.forEach(page=>{
   page.userData.handMenuBaseScale=page.scale.clone();page.userData.handMenuBasePosition=page.position.clone();
@@ -710,11 +732,12 @@ function scrollTowerMenu(amount){
  showHandMenuPage(monkeyMenuGroup);
 }
 function compactTowerLabel(text){
- const c=document.createElement('canvas');c.width=512;c.height=128;
+ const c=document.createElement('canvas');c.width=768;c.height=128;
  const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
- x.fillStyle='white';x.font='bold 31px Arial';
- x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,64,490);
- return new THREE.CanvasTexture(c);
+ x.fillStyle='white';let size=32;x.font='bold '+size+'px Arial';
+ while(x.measureText(text).width>720&&size>18){size-=1;x.font='bold '+size+'px Arial';}
+ x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(0,0,0,.38)';x.shadowBlur=2;x.fillText(text,384,64,720);
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
 }
 function setTowerMenuRow(row,tower){
  row.group.visible=!!tower;
