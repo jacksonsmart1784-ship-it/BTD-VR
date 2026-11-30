@@ -309,6 +309,7 @@ function applyPathEffect(m,pathIndex,tier){
  if(pathIndex===0){
   if(m.type==='banker'){m.incomeAmount+=tier===5?4:2;}
   else if(m.type==='ace'){m.damage+=.45;}
+  else if(m.type==='boomerang'){m.boomerangDamage+=tier===5?1:.5;}
   else m.damage=(m.damage||0)+(tier===5?1:.5);
   if(m.type==='dart')m.dartPower=(m.dartPower||0)+.5;
  }
