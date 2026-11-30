@@ -276,34 +276,111 @@ function towerPathCost(m,pathIndex,level){
  return Math.max(50,Math.round(towerBaseCost(m)*tiers[level]*pathScale[pathIndex]/5)*5);
 }
 function addPathUpgradeVisual(m,pathIndex,tier){
- const color=TOWER_PATH_COLORS[pathIndex],material=new THREE.MeshStandardMaterial({color,metalness:.32,roughness:.24,emissive:color,emissiveIntensity:.22});
- const anchor=m.type==='ace'&&m.plane?m.plane:m.model;
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.22+tier*.012,.012+tier*.001,10,32),material);
- ring.position.set((pathIndex-1)*.12,.28+tier*.018,.18);ring.rotation.x=.12*pathIndex;ring.userData.idleSpin=true;anchor.add(ring);
- const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.045+tier*.004,2),material);
- gem.position.set((pathIndex-1)*.18,.72+tier*.025,.12);gem.rotation.z=.35*pathIndex;gem.userData.idleSpin=true;anchor.add(gem);
- // Each upgrade family adds a different silhouette attachment, not just a stat icon.
- let detail;
+ const color=TOWER_PATH_COLORS[pathIndex];
+ const primary=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.30,emissive:color,emissiveIntensity:.10});
+ const dark=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.48),metalness:.38,roughness:.42});
+ const bright=new THREE.MeshStandardMaterial({color:new THREE.Color(color).lerp(new THREE.Color(0xffffff),.48),metalness:.35,roughness:.28,emissive:color,emissiveIntensity:.16});
+ const kit=new THREE.Group();kit.name='physical-upgrade-path-'+pathIndex+'-tier-'+tier;
+ const add=(geometry,material,x,y,z,sx=1,sy=1,sz=1,parent=kit)=>{
+  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+ };
+ const pair=(geometry,material,x,y,z,sx,sy,sz,rotate=0)=>{
+  for(const side of [-1,1]){const part=add(geometry,material,side*x,y,z,sx,sy,sz);part.rotation.z=side*rotate;}
+ };
+ if(m.type==='ace'&&m.plane){
+  const plane=m.plane;
+  const planePart=(geometry,material,x,y,z,sx=1,sy=1,sz=1,rotZ=0)=>{
+   const part=add(geometry,material,x,y,z,sx,sy,sz);part.rotation.z=rotZ;return part;
+  };
+  if(pathIndex===0){
+   if(tier===1)planePart(new THREE.CylinderGeometry(.028,.045,.30,10),dark,0,-.08,-.72,1,1,1,Math.PI/2);
+   if(tier===2)pair(new THREE.CylinderGeometry(.035,.055,.28,10),primary,.49,-.045,-.08,1,1,1,Math.PI/2);
+   if(tier===3)pair(new THREE.BoxGeometry(.25,.055,.34),bright,.50,.065,-.04,1,1,1,0);
+   if(tier===4)pair(new THREE.BoxGeometry(.055,.24,.20),primary,.13,.19,.46,1,1,1,0);
+   if(tier===5)planePart(new THREE.BoxGeometry(1.12,.045,.26),bright,0,.25,.04);
+  }else if(pathIndex===1){
+   if(tier===1)planePart(new THREE.BoxGeometry(.18,.12,.30),dark,0,-.13,.34);
+   if(tier===2)pair(new THREE.CapsuleGeometry(.055,.22,4,10),primary,.47,-.12,.20,1,1,1,0);
+   if(tier===3){const dish=planePart(new THREE.CylinderGeometry(.10,.13,.055,12),bright,0,.22,.26);dish.rotation.x=Math.PI/2;}
+   if(tier===4)pair(new THREE.CylinderGeometry(.06,.075,.24,10),dark,.14,0,.67,1,1,1,Math.PI/2);
+   if(tier===5)pair(new THREE.BoxGeometry(.15,.045,.34),bright,.72,.08,.03,1,1,1,0);
+  }else{
+   if(tier===1)pair(new THREE.BoxGeometry(.24,.04,.24),primary,.76,.045,.04,1,1,1,0);
+   if(tier===2)pair(new THREE.ConeGeometry(.055,.26,8),bright,.53,-.02,-.22,1,1,1,Math.PI/2);
+   if(tier===3)planePart(new THREE.BoxGeometry(.12,.31,.08),primary,0,.24,.49);
+   if(tier===4)pair(new THREE.BoxGeometry(.06,.25,.20),bright,.18,.22,.42,1,1,1,0);
+   if(tier===5){planePart(new THREE.BoxGeometry(.92,.035,.19),primary,0,.34,.36);pair(new THREE.ConeGeometry(.06,.20,8),bright,.18,.24,.52,1,1,1,Math.PI/2);}
+  }
+  plane.add(kit);
+  m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(kit);
+  return;
+ }
  if(pathIndex===0){
-  detail=new THREE.Mesh(new THREE.SphereGeometry(.085+tier*.006,16,12),material);
-  detail.scale.set(1,.75,.45);detail.position.set(0,.53,.235);
+  if(tier===1){
+   const plate=add(new THREE.SphereGeometry(.16,18,14),primary,0,.51,.244,.96,1.02,.34);
+   plate.rotation.x=-.10;
+   add(new THREE.OctahedronGeometry(.055,1),bright,0,.52,.306,.9,1.15,.55);
+  }else if(tier===2){
+   pair(new THREE.SphereGeometry(.105,14,10),primary,.215,.675,.015,1.22,.72,1.0,.20);
+   pair(new THREE.BoxGeometry(.12,.045,.15),bright,.22,.68,.045,1,1,1,.20);
+  }else if(tier===3){
+   for(const arm of [m.armL,m.armR])if(arm){
+    const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.078,.085,.055,12),primary);cuff.position.set(0,-.205,.045);arm.add(cuff);
+    const rivet=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),bright);rivet.position.set(0,-.205,.119);arm.add(rivet);
+   }
+  }else if(tier===4){
+   add(new THREE.BoxGeometry(.13,.40,.075),dark,0,.66,-.255);
+   pair(new THREE.CapsuleGeometry(.035,.22,4,8),bright,.09,.69,-.30,1,1,1,0);
+  }else{
+   pair(new THREE.CapsuleGeometry(.075,.30,4,10),primary,.29,.72,-.14,1.15,1.05,1,.48);
+   pair(new THREE.ConeGeometry(.065,.17,8),bright,.31,.86,-.13,1,1,1,.65);
+  }
  }else if(pathIndex===1){
-  detail=new THREE.Group();
-  for(const side of [-1,1]){
-   const pod=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.13+tier*.012,4,10),material);
-   pod.position.set(side*(.22+tier*.012),.57,-.16);pod.rotation.z=side*.20;detail.add(pod);
+  if(tier===1){
+   add(new THREE.BoxGeometry(.25,.25,.14),dark,0,.57,-.275);
+   add(new THREE.BoxGeometry(.19,.17,.035),primary,0,.58,-.353);
+   pair(new THREE.CylinderGeometry(.018,.018,.23,8),bright,.115,.57,-.37,1,1,1,Math.PI/2);
+  }else if(tier===2){
+   pair(new THREE.CapsuleGeometry(.055,.20,4,10),primary,.205,.56,-.285,.9,1.1,.9,0);
+   pair(new THREE.TorusGeometry(.06,.012,6,12),bright,.205,.47,-.285,1,1,1,0);
+  }else if(tier===3){
+   const visor=new THREE.Mesh(new THREE.TorusGeometry(.135,.020,8,20),bright);visor.position.set(0,.015,.207);m.head?.add(visor);
+   const lens=new THREE.Mesh(new THREE.SphereGeometry(.115,14,10),new THREE.MeshPhysicalMaterial({color,transparent:true,opacity:.24,roughness:.12,metalness:.12,clearcoat:1}));lens.scale.set(1,.42,.16);lens.position.set(0,.012,.207);m.head?.add(lens);
+  }else if(tier===4){
+   pair(new THREE.BoxGeometry(.12,.13,.12),primary,.225,.37,-.025,1,1,1,.08);
+   pair(new THREE.BoxGeometry(.075,.09,.025),bright,.225,.37,.043,1,1,1,0);
+  }else{
+   pair(new THREE.CylinderGeometry(.055,.075,.22,10),dark,.12,.49,-.39,1,1,1,0);
+   pair(new THREE.ConeGeometry(.055,.17,9),bright,.12,.34,-.39,1,1,1,Math.PI);
+   pair(new THREE.SphereGeometry(.045,10,8),primary,.12,.62,-.39,1,1,1,0);
   }
  }else{
-  detail=new THREE.Mesh(new THREE.TorusGeometry(.13+tier*.012,.012,8,24),material);
-  detail.position.set(0,.91,.02);detail.rotation.x=Math.PI/2;detail.userData.idleSpin=true;
+  if(tier===1){
+   const cape=add(new THREE.BoxGeometry(.38,.39,.035),primary,0,.56,-.265,.92,1,.85);cape.rotation.x=-.10;
+   pair(new THREE.CapsuleGeometry(.035,.17,4,8),bright,.17,.72,-.285,1,1,1,.15);
+  }else if(tier===2){
+   pair(new THREE.ConeGeometry(.065,.22,8),bright,.245,.79,-.115,1,1,1,.38);
+   pair(new THREE.SphereGeometry(.075,12,10),primary,.27,.67,-.18,1,.82,.75,0);
+  }else if(tier===3){
+   const core=add(new THREE.OctahedronGeometry(.115,1),bright,0,.355,.235,.92,1.15,.58);
+   core.rotation.z=Math.PI/4;
+   add(new THREE.BoxGeometry(.34,.045,.06),dark,0,.35,.19);
+  }else if(tier===4){
+   pair(new THREE.CapsuleGeometry(.065,.30,4,10),primary,.27,.70,-.18,1.15,1.1,1,.62);
+   pair(new THREE.ConeGeometry(.06,.19,8),bright,.30,.86,-.19,1,1,1,.78);
+  }else{
+   add(new THREE.BoxGeometry(.54,.12,.055),dark,0,.88,-.22);
+   pair(new THREE.CapsuleGeometry(.075,.34,4,10),primary,.34,.72,-.205,1.25,1.12,1,.72);
+   pair(new THREE.ConeGeometry(.075,.22,8),bright,.39,.91,-.19,1,1,1,.9);
+  }
  }
- anchor.add(detail);m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(ring,gem,detail);
+ m.model.add(kit);m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(kit);
 }
 function addAceWingman(m,index){
  if(!m.plane||!m.model)return;
- const wingman=m.plane.clone(true);wingman.scale.setScalar(.78);
+ const wingman=m.plane.clone(true);wingman.scale.setScalar(.64);
  let propeller=null;wingman.traverse(o=>{if(o.name==='acePropeller')propeller=o;});wingman.userData.propeller=propeller;
- m.model.add(wingman);m.wingmen=m.wingmen||[];m.wingmen.push({model:wingman,phase:index*Math.PI});
+ m.model.add(wingman);m.wingmen=m.wingmen||[];m.wingmen.push({model:wingman,phase:index*Math.PI*2/3});
 }
 function applyPathEffect(m,pathIndex,tier){
  if(pathIndex===0){
@@ -1187,28 +1264,48 @@ function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(ren
  }else{const direction=delta.normalize();d.mesh.position.add(direction.multiplyScalar(step));d.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);}
 });darts=darts.filter(d=>!d.dead);balloons=balloons.filter(b=>!b.userData.popped);if(!sandboxMode&&lives<=0){gameOver=true;waveRunning=false;status('YOU LOST — RESET GAME');}if(spawnQueue===0&&balloons.length===0&&waveRunning&&!gameOver){waveRunning=false;cash+=15;status('Wave cleared +$15');}}monkeys.forEach(m=>{
  const t=clock.elapsedTime+m.phase;
- if(m.type==='ace'&&m.plane){const orbit=t*.52;m.plane.position.set(Math.cos(orbit)*2.25,3.15+Math.sin(t*2.1)*.16,Math.sin(orbit)*2.25);m.plane.rotation.y=Math.PI-orbit;if(m.plane.userData.propeller)m.plane.userData.propeller.rotation.z+=dt*26;if(m.wingmen)m.wingmen.forEach(w=>{w.model.position.set(Math.cos(orbit+w.phase)*2.7,3.0+Math.sin(t*2)*.13,Math.sin(orbit+w.phase)*2.7);w.model.rotation.y=Math.PI-orbit-w.phase; if(w.model.userData.propeller)w.model.userData.propeller.rotation.z+=dt*26;});}
- if(m.companion){const petT=t*3.2;m.companion.position.x=.42+Math.cos(petT)*.12;m.companion.position.z=-.30+Math.sin(petT)*.14;m.companion.rotation.y=petT;}
+ if(m.type==='ace'&&m.plane){
+  const orbit=t*.52;
+  m.plane.position.set(Math.cos(orbit)*1.85,3.15+Math.sin(t*2.1)*.12,Math.sin(orbit)*1.85);
+  m.plane.rotation.y=Math.PI-orbit;
+  if(m.plane.userData.propeller)m.plane.userData.propeller.rotation.z+=dt*26;
+  if(m.wingmen)m.wingmen.forEach(w=>{
+   const lane=orbit+w.phase,radius=3.35;
+   w.model.position.set(Math.cos(lane)*radius,3.02+Math.sin(t*1.6+w.phase)*.08,Math.sin(lane)*radius);
+   w.model.rotation.y=Math.PI-lane;
+   if(w.model.userData.propeller)w.model.userData.propeller.rotation.z+=dt*26;
+  });
+ }
+ if(m.companion){
+  const petT=t*2.2;
+  m.companion.position.x=.66+Math.cos(petT)*.10;
+  m.companion.position.z=-.34+Math.sin(petT)*.10;
+  m.companion.rotation.y=petT;
+ }
  if(m.body.userData.idleBaseY===undefined)m.body.userData.idleBaseY=m.body.position.y;
  if(m.body.userData.idleBaseScale===undefined)m.body.userData.idleBaseScale=m.body.scale.y;
- m.body.position.y=m.body.userData.idleBaseY+Math.sin(t*4.2)*.022;
- m.body.scale.y=m.body.userData.idleBaseScale*(1+Math.sin(t*3.1)*.018);
- m.body.rotation.z=Math.sin(t*2.1)*.025;
- m.head.rotation.y=Math.sin(t*2.2)*.18;m.head.rotation.x=Math.sin(t*1.8)*.035;
- if(m.tail)m.tail.rotation.y=Math.sin(t*3.4)*.34;
- m.armL.rotation.z=-.22+Math.sin(t*3.7)*.16;
+ m.body.position.y=m.body.userData.idleBaseY+Math.sin(t*3.2)*.012;
+ m.body.scale.y=m.body.userData.idleBaseScale*(1+Math.sin(t*2.6)*.008);
+ m.body.rotation.z=Math.sin(t*1.8)*.012;
+ m.head.rotation.y=Math.sin(t*1.7)*.09;
+ m.head.rotation.x=Math.sin(t*1.4)*.022;
+ if(m.tail)m.tail.rotation.y=Math.sin(t*2.4)*.17;
+ const leftSwing=Math.sin(t*2.8)*.075,rightSwing=Math.sin(t*3.1+.7)*.075;
+ if(m.armL)m.armL.rotation.z=-.20-leftSwing;
  if(m.throw>0){
-  const flick=Math.sin((m.throw/.30)*Math.PI);m.armR.rotation.z=-.28-flick*1.15;
-  if(m.catapultArm)m.catapultArm.rotation.z=-flick*.95;
-  if(m.catapultWinch)m.catapultWinch.rotation.z+=dt*18;
-  if(m.seatedLegs)m.seatedLegs.rotation.x=-flick*.08;
+  const flick=Math.sin((m.throw/.30)*Math.PI);
+  if(m.armR)m.armR.rotation.z=.20+flick*.68;
+  if(m.catapultArm)m.catapultArm.rotation.z=-flick*.72;
+  if(m.catapultWinch)m.catapultWinch.rotation.z+=dt*12;
+  if(m.seatedLegs)m.seatedLegs.rotation.x=-flick*.04;
   m.throw=Math.max(0,m.throw-dt);
  }else{
-  m.armR.rotation.z=-.28+Math.sin(t*4)*.14;
-  if(m.catapultArm)m.catapultArm.rotation.z=Math.sin(t*2.5)*.035;
+  if(m.armR)m.armR.rotation.z=.20+rightSwing;
+  if(m.catapultArm)m.catapultArm.rotation.z=Math.sin(t*1.8)*.018;
  }
- m.model.traverse(o=>{if(o.userData.idleSpin)o.rotation.y+=dt*1.8;});
- if(m.seatedLegs)m.seatedLegs.rotation.z=Math.sin(t*2)*.025;
+ if(m.legs)m.legs.rotation.x=Math.sin(t*2.1+m.phase)*.025;
+ m.model.traverse(o=>{if(o.userData.idleSpin)o.rotation.y+=dt*1.25;});
+ if(m.seatedLegs)m.seatedLegs.rotation.z=Math.sin(t*1.5)*.012;
 });
 monkeys.forEach(m=>{if(m.type==='banker'){m.incomeClock-=dt;if(m.incomeClock<=0){cash+=m.incomeAmount;m.incomeClock=m.incomeInterval;playSfx('coin','banker');status('BANKER +$'+m.incomeAmount);}}});if(upgradePanel&&camera){const viewer=new THREE.Vector3();camera.getWorldPosition(viewer);upgradePanel.lookAt(viewer);}wristUpdate();renderer.render(scene,camera);}
 async function launchVR(){try{if(!navigator.xr){status('This launcher does not expose WebXR. Open in Quest Browser to enter VR.');return;}if(!renderer)init();const supported=await navigator.xr.isSessionSupported('immersive-vr');if(!supported){status('Immersive VR is not supported here. Use Quest Browser.');return;}const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(session);locomotionBaseSpace=renderer.xr.getReferenceSpace();locomotionOffset.set(0,0,0);locomotionYaw=0;gripPrevious.clear();snapTurnLatched=false;applyLocomotionReferenceSpace();btn.style.display='none';exit.style.display='none';const s=renderer.xr.getSession();s.addEventListener('end',()=>{locomotionBaseSpace=null;gripPrevious.clear();snapTurnLatched=false;renderer.setAnimationLoop(()=>render());btn.style.display='block';});status('Hold GRIP and pull to move • Right stick snap turns');}catch(err){status('VR launch needs headset/browser permission: '+(err.message||err));}}
