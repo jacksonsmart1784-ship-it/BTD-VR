@@ -276,13 +276,28 @@ function towerPathCost(m,pathIndex,level){
  return Math.max(50,Math.round(towerBaseCost(m)*tiers[level]*pathScale[pathIndex]/5)*5);
 }
 function addPathUpgradeVisual(m,pathIndex,tier){
- const color=TOWER_PATH_COLORS[pathIndex],material=new THREE.MeshStandardMaterial({color,metalness:.32,roughness:.28,emissive:color,emissiveIntensity:.16});
+ const color=TOWER_PATH_COLORS[pathIndex],material=new THREE.MeshStandardMaterial({color,metalness:.32,roughness:.24,emissive:color,emissiveIntensity:.22});
  const anchor=m.type==='ace'&&m.plane?m.plane:m.model;
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.22+tier*.012,.012+tier*.001,8,24),material);
- ring.position.set((pathIndex-1)*.12,.28+tier*.018,.18);ring.rotation.x=.12*pathIndex;anchor.add(ring);
- const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.045+tier*.004,1),material);
- gem.position.set((pathIndex-1)*.18,.72+tier*.025,.12);gem.rotation.z=.35*pathIndex;anchor.add(gem);
- m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(ring,gem);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.22+tier*.012,.012+tier*.001,10,32),material);
+ ring.position.set((pathIndex-1)*.12,.28+tier*.018,.18);ring.rotation.x=.12*pathIndex;ring.userData.idleSpin=true;anchor.add(ring);
+ const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.045+tier*.004,2),material);
+ gem.position.set((pathIndex-1)*.18,.72+tier*.025,.12);gem.rotation.z=.35*pathIndex;gem.userData.idleSpin=true;anchor.add(gem);
+ // Each upgrade family adds a different silhouette attachment, not just a stat icon.
+ let detail;
+ if(pathIndex===0){
+  detail=new THREE.Mesh(new THREE.SphereGeometry(.085+tier*.006,16,12),material);
+  detail.scale.set(1,.75,.45);detail.position.set(0,.53,.235);
+ }else if(pathIndex===1){
+  detail=new THREE.Group();
+  for(const side of [-1,1]){
+   const pod=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.13+tier*.012,4,10),material);
+   pod.position.set(side*(.22+tier*.012),.57,-.16);pod.rotation.z=side*.20;detail.add(pod);
+  }
+ }else{
+  detail=new THREE.Mesh(new THREE.TorusGeometry(.13+tier*.012,.012,8,24),material);
+  detail.position.set(0,.91,.02);detail.rotation.x=Math.PI/2;detail.userData.idleSpin=true;
+ }
+ anchor.add(detail);m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(ring,gem,detail);
 }
 function addAceWingman(m,index){
  if(!m.plane||!m.model)return;
