@@ -136,7 +136,7 @@ function playSfx(event='shot',type='dart'){
   if(event==='shot'&&now-lastShotSfx<.065)return;
   if(event==='shot')lastShotSfx=now;
   const tones={dart:520,boomerang:680,ninja:840,ice:430,wizard:740,sniper:300,bomb:170,glue:380,electric:920,fire:260,engineer:590,banker:480,tack:760,super:980,dartling:640,alchemist:560,druid:620,mortar:190,ace:880,beast:460,crystal:1040,cannon:150};
-  const start=event==='pop'?570:event==='upgrade'?440:event==='wave'?340:event==='map'?620:event==='start'?520:event==='hit'?240:(tones[type]||500);
+  const start=event==='pop'?570:event==='upgrade'?440:event==='wave'?340:event==='map'?620:event==='start'?520:event==='hit'?240:event==='coin'?980:(tones[type]||500);
   const osc=gameAudioContext.createOscillator(),gain=gameAudioContext.createGain();
   osc.type=event==='pop'?'sine':event==='shot'?'triangle':'sawtooth';
   osc.frequency.setValueAtTime(start,now);
@@ -749,7 +749,7 @@ function addMonkeyUpgradeVisual(m,level,color=null){
  ring.position.set(0,.50+level*.055,.205);ring.scale.set(1,.88,.65);m.model.add(ring);
  const badge=new THREE.Mesh(new THREE.SphereGeometry(.045+level*.006,12,10),trim);
  badge.position.set(level%2?-.19:.19,.70+level*.045,.14);m.model.add(badge);
- m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(ring,badge);
+ m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(ring,badge);playSfx('upgrade');
 }
 function applySpecialUpgrade(m){
  const n=++m.upgradeLevel;
@@ -776,7 +776,7 @@ function applySpecialUpgrade(m){
  case 'cannon':if(n===1){m.splash=1.4;m.damage=5;}if(n===2){m.volley=2;m.cooldown*=.88;}if(n===3){m.damage=7;m.splash=2.3;}break;
  }
  if(m.type==='engineer'){if(m.turretGroup)m.model.remove(m.turretGroup);m.turretGroup=new THREE.Group();m.model.add(m.turretGroup);for(let i=0;i<m.sentryCount;i++){const x=(i-(m.sentryCount-1)/2)*.23;const base=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.12,8),new THREE.MeshStandardMaterial({color:0x4e5458}));base.position.set(x,.22,-.23);m.turretGroup.add(base);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.28,7),new THREE.MeshStandardMaterial({color:0xb6c1c8,metalness:.45}));barrel.rotation.x=Math.PI/2;barrel.position.set(x,.31,-.32);m.turretGroup.add(barrel);}}
- addMonkeyUpgradeVisual(m,n);playSfx('upgrade');
+ addMonkeyUpgradeVisual(m,n);
 }
 function damageBalloon(b,amount){if(!b||b.userData.popped||b.userData.escaped)return;b.userData.hp-=amount;if(b.userData.hp<=0){scene.remove(b);b.userData.popped=true;cash+=b.userData.reward||5;playSfx('pop');status('POP +$'+(b.userData.reward||5));}else playSfx('hit');}
 function applySpecialImpact(d){
@@ -1022,7 +1022,7 @@ function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(ren
  }
  m.model.traverse(o=>{if(o.userData.idleSpin)o.rotation.y+=dt*1.8;});
 });
-monkeys.forEach(m=>{if(m.type==='banker'){m.incomeClock-=dt;if(m.incomeClock<=0){cash+=m.incomeAmount;m.incomeClock=m.incomeInterval;status('BANKER +$'+m.incomeAmount);}}});if(upgradePanel&&camera){const viewer=new THREE.Vector3();camera.getWorldPosition(viewer);upgradePanel.lookAt(viewer);}wristUpdate();renderer.render(scene,camera);}
+monkeys.forEach(m=>{if(m.type==='banker'){m.incomeClock-=dt;if(m.incomeClock<=0){cash+=m.incomeAmount;m.incomeClock=m.incomeInterval;playSfx('coin','banker');status('BANKER +$'+m.incomeAmount);}}});if(upgradePanel&&camera){const viewer=new THREE.Vector3();camera.getWorldPosition(viewer);upgradePanel.lookAt(viewer);}wristUpdate();renderer.render(scene,camera);}
 async function launchVR(){try{if(!navigator.xr){status('This launcher does not expose WebXR. Open in Quest Browser to enter VR.');return;}if(!renderer)init();const supported=await navigator.xr.isSessionSupported('immersive-vr');if(!supported){status('Immersive VR is not supported here. Use Quest Browser.');return;}const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(session);locomotionBaseSpace=renderer.xr.getReferenceSpace();locomotionOffset.set(0,0,0);locomotionYaw=0;gripPrevious.clear();snapTurnLatched=false;applyLocomotionReferenceSpace();btn.style.display='none';exit.style.display='none';const s=renderer.xr.getSession();s.addEventListener('end',()=>{locomotionBaseSpace=null;gripPrevious.clear();snapTurnLatched=false;renderer.setAnimationLoop(()=>render());btn.style.display='block';});status('Hold GRIP and pull to move • Right stick snap turns');}catch(err){status('VR launch needs headset/browser permission: '+(err.message||err));}}
 btn.addEventListener('click',()=>{playSfx('start');launchVR();});
 window.addEventListener('wheel',event=>{
