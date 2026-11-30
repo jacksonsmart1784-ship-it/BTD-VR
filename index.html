@@ -148,6 +148,36 @@ function playSfx(event='shot',type='dart'){
  }catch(_){}
 }
 function status(t){wristUpdate();const el=document.getElementById('vrStatus')||document.createElement('div');el.id='vrStatus';el.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:15;background:#17283ddd;color:white;padding:8px 12px;border-radius:10px;font:bold 15px system-ui';el.textContent=t;if(!el.parentNode)document.body.appendChild(el);setTimeout(()=>{if(el.textContent===t)el.remove();},2200);}
+const MODEL_TEXTURE_CACHE=new Map();
+function modelTexture(kind,color){
+ const key=kind+':'+color;if(MODEL_TEXTURE_CACHE.has(key))return MODEL_TEXTURE_CACHE.get(key);
+ const c=document.createElement('canvas');c.width=128;c.height=128;const ctx=c.getContext('2d');
+ const hex='#'+Number(color).toString(16).padStart(6,'0');ctx.fillStyle=hex;ctx.fillRect(0,0,128,128);
+ const rgb=[(color>>16)&255,(color>>8)&255,color&255];
+ const tint=(factor)=>'rgb('+rgb.map(v=>Math.max(0,Math.min(255,Math.round(v*factor)))).join(',')+')';
+ let seed=(Number(color)^kind.length*7919)>>>0;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ if(kind==='fur'){
+  for(let i=0;i<680;i++){const x=rand()*128,y=rand()*128,r=.45+rand()*1.5;ctx.fillStyle=rand()>.5?'rgba(255,231,190,.16)':'rgba(35,18,9,.16)';ctx.beginPath();ctx.ellipse(x,y,r,r*1.7,rand()*.8,0,Math.PI*2);ctx.fill();}
+  for(let i=0;i<65;i++){ctx.strokeStyle='rgba(255,240,210,.12)';ctx.lineWidth=.6;ctx.beginPath();const x=rand()*128,y=rand()*128;ctx.moveTo(x,y);ctx.lineTo(x+rand()*3-1.5,y+3+rand()*4);ctx.stroke();}
+ }else if(kind==='fabric'){
+  ctx.globalAlpha=.22;ctx.strokeStyle=tint(1.55);ctx.lineWidth=1;
+  for(let i=0;i<128;i+=4){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(128,i);ctx.stroke();ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,128);ctx.stroke();}
+  ctx.globalAlpha=1;
+  for(let i=0;i<18;i++){ctx.strokeStyle='rgba(255,255,255,.09)';ctx.beginPath();ctx.moveTo(rand()*128,rand()*128);ctx.lineTo(rand()*128,rand()*128);ctx.stroke();}
+ }else if(kind==='metal'){
+  for(let i=0;i<70;i++){ctx.strokeStyle=rand()>.5?'rgba(255,255,255,.22)':'rgba(0,0,0,.18)';ctx.lineWidth=.4+rand();const y=rand()*128;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(128,y+rand()*2-1);ctx.stroke();}
+ }else if(kind==='rubber'){
+  for(let i=0;i<12;i++){ctx.strokeStyle='rgba(255,255,255,'+(.025+i*.002)+')';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(64,64,12+i*5,18+i*5,0,0,Math.PI*2);ctx.stroke();}
+  ctx.fillStyle='rgba(255,255,255,.09)';ctx.beginPath();ctx.ellipse(38,35,13,22,-.5,0,Math.PI*2);ctx.fill();
+ }else{
+  for(let i=0;i<240;i++){ctx.fillStyle=rand()>.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.06)';ctx.fillRect(rand()*128,rand()*128,2+rand()*5,1+rand()*3);}
+ }
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2,2);tex.anisotropy=4;tex.needsUpdate=true;
+ MODEL_TEXTURE_CACHE.set(key,tex);return tex;
+}
+function texturedMaterial(color,kind='fabric',options={}){
+ return new THREE.MeshStandardMaterial({color:0xffffff,map:modelTexture(kind,color),roughness:kind==='metal'?.34:kind==='rubber'?.24:.78,...options});
+}
 function labelTex(t){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='white';x.font='bold 44px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,64);return new THREE.CanvasTexture(c);}
 function addHitTarget(group,width,height,x,y,z,action){
  const hit=new THREE.Mesh(
@@ -572,9 +602,9 @@ function buildArenaMap(){
  for(const oldNode of [ground,pathEdge,pathSurface,arenaGroup]){if(oldNode){scene.remove(oldNode);disposeArenaNode(oldNode);}}
  path=cfg.points;curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],-.22,p[2])));
  scene.background=new THREE.Color(cfg.sky);scene.fog=new THREE.Fog(cfg.sky,24,58);
- ground=new THREE.Mesh(new THREE.PlaneGeometry(20,16),new THREE.MeshStandardMaterial({color:cfg.ground,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- pathEdge=new THREE.Mesh(new THREE.TubeGeometry(curve,160,.33,12,false),new THREE.MeshStandardMaterial({color:cfg.edge,roughness:.92}));pathEdge.receiveShadow=true;pathEdge.castShadow=true;scene.add(pathEdge);
- pathSurface=new THREE.Mesh(new THREE.TubeGeometry(curve,160,.25,12,false),new THREE.MeshStandardMaterial({color:cfg.road,roughness:.86}));pathSurface.receiveShadow=true;pathSurface.castShadow=true;scene.add(pathSurface);
+ ground=new THREE.Mesh(new THREE.PlaneGeometry(20,16),texturedMaterial(cfg.ground,'terrain',{roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ pathEdge=new THREE.Mesh(new THREE.TubeGeometry(curve,160,.33,12,false),texturedMaterial(cfg.edge,'stone',{roughness:.92}));pathEdge.receiveShadow=true;pathEdge.castShadow=true;scene.add(pathEdge);
+ pathSurface=new THREE.Mesh(new THREE.TubeGeometry(curve,160,.25,12,false),texturedMaterial(cfg.road,'terrain',{roughness:.86}));pathSurface.receiveShadow=true;pathSurface.castShadow=true;scene.add(pathSurface);
  arenaGroup=new THREE.Group();scene.add(arenaGroup);addArenaScenery();
 }
 function updateMapButtonLabel(){if(!mapButtonLabel)return;if(mapButtonLabel.material.map)mapButtonLabel.material.map.dispose();mapButtonLabel.material.map=labelTex('MAPS: '+MAPS[selectedMapIndex].short);mapButtonLabel.material.needsUpdate=true;}
@@ -630,9 +660,9 @@ function init(){
  wristUpdate();clock=new THREE.Clock();renderer.setAnimationLoop(()=>render());
 }
 function addMonkeyOutfitDetails(group,mainColor=0x376d9d,accentColor=0xe4bd69,includeBelt=true){
- const cloth=new THREE.MeshStandardMaterial({color:mainColor,roughness:.82,side:THREE.DoubleSide});
- const trim=new THREE.MeshStandardMaterial({color:accentColor,metalness:.10,roughness:.58});
- const dark=new THREE.MeshStandardMaterial({color:0x3a302b,roughness:.78});
+ const cloth=texturedMaterial(mainColor,'fabric',{side:THREE.DoubleSide});
+ const trim=texturedMaterial(accentColor,'metal',{metalness:.25,roughness:.38});
+ const dark=texturedMaterial(0x3a302b,'leather',{roughness:.72});
  // Curved front shell follows the torso instead of using floating rectangular panels.
  const vest=new THREE.Mesh(new THREE.SphereGeometry(.254,24,18,0,Math.PI,0,Math.PI),cloth);
  vest.scale.set(.90,1.07,.93);vest.position.set(0,.49,.006);group.add(vest);
@@ -660,13 +690,13 @@ function addMonkeyOutfitDetails(group,mainColor=0x376d9d,accentColor=0xe4bd69,in
 function addMonkeyTail(group,color=0x87502b){
  const tail=new THREE.Group();tail.position.set(0,.39,-.19);
  const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(.04,.02,-.10),new THREE.Vector3(.14,.08,-.20),new THREE.Vector3(.13,.18,-.27)]);
- const fur=new THREE.MeshStandardMaterial({color,roughness:.88});
+ const fur=texturedMaterial(color,'fur',{roughness:.9});
  tail.add(new THREE.Mesh(new THREE.TubeGeometry(curve,18,.035,8,false),fur));
  const tip=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),fur);tip.position.set(.13,.18,-.27);tail.add(tip);
  group.add(tail);return tail;
 }
 function monkey(x,z){
- const g=new THREE.Group(),brown=new THREE.MeshStandardMaterial({color:0x8b542b}),tan=new THREE.MeshStandardMaterial({color:0xf0c58c});
+ const g=new THREE.Group(),brown=texturedMaterial(0x8b542b,'fur'),tan=texturedMaterial(0xf0c58c,'fur');
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.25,12),new THREE.MeshStandardMaterial({color:0x9b5c28}));base.position.y=.13;g.add(base);
  const body=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),brown);body.position.y=.48;body.scale.set(.96,1.05,.90);g.add(body);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.245,20,16),brown);head.position.y=.78;g.add(head);
@@ -699,9 +729,9 @@ function makeBoomerangVisual(level=0){
 }
 function boomerangMonkey(x,z){
  const g=new THREE.Group();
- const brown=new THREE.MeshStandardMaterial({color:0x87502b,roughness:.88}),tan=new THREE.MeshStandardMaterial({color:0xf0c58c,roughness:.82});
- const yellow=new THREE.MeshStandardMaterial({color:0xffcf24,roughness:.64}),gold=new THREE.MeshStandardMaterial({color:0xe5a900,metalness:.18,roughness:.48});
- const dark=new THREE.MeshStandardMaterial({color:0x33251d,roughness:.7}),black=new THREE.MeshStandardMaterial({color:0x171313,roughness:.4});
+ const brown=texturedMaterial(0x87502b,'fur'),tan=texturedMaterial(0xf0c58c,'fur');
+ const yellow=texturedMaterial(0xffcf24,'fabric'),gold=texturedMaterial(0xe5a900,'metal',{metalness:.32,roughness:.34});
+ const dark=texturedMaterial(0x33251d,'leather'),black=new THREE.MeshStandardMaterial({color:0x171313,roughness:.28});
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.25,14),new THREE.MeshStandardMaterial({color:0x9b5c28,roughness:.72}));base.position.y=.13;g.add(base);
  const body=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),yellow);body.position.y=.49;body.scale.set(.98,1.06,.94);g.add(body);
 
@@ -758,7 +788,7 @@ function makeAceAircraft(root,fur,tan,trim){
 }
 function createSpecialMonkey(type,x,z){
  const def=SPECIAL_TOWERS.find(t=>t.id===type);if(!def)return;
- const g=new THREE.Group(),fur=new THREE.MeshStandardMaterial({color:0x87502b,roughness:.88}),tan=new THREE.MeshStandardMaterial({color:0xf0c58c,roughness:.82}),suit=new THREE.MeshStandardMaterial({color:def.color,roughness:.72}),trim=new THREE.MeshStandardMaterial({color:0xf4d16a,metalness:.18,roughness:.48}),dark=new THREE.MeshStandardMaterial({color:0x252a31,roughness:.7});
+ const g=new THREE.Group(),fur=texturedMaterial(0x87502b,'fur'),tan=texturedMaterial(0xf0c58c,'fur'),suit=texturedMaterial(def.color,'fabric'),trim=texturedMaterial(0xf4d16a,'metal',{metalness:.32,roughness:.34}),dark=texturedMaterial(0x252a31,'leather');
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.25,14),new THREE.MeshStandardMaterial({color:0x9b5c28}));base.position.y=.13;g.add(base);
  const body=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),suit);body.position.y=.49;body.scale.set(.98,1.06,.94);g.add(body);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.245,20,16),fur);head.position.y=.83;g.add(head);
@@ -956,7 +986,7 @@ function makeBalloon(){
  const tier=Math.min(BALLOON_TYPES.length-1,Math.floor((wave-1)/2));
  const kind=BALLOON_TYPES[tier],color=kind.color;
  const tint=new THREE.Color(color).lerp(new THREE.Color(0xffffff),.48);
- const shellMat=new THREE.MeshPhysicalMaterial({color,roughness:kind.name==='CERAMIC'?.34:.16,metalness:kind.name==='CERAMIC'?.16:.025,clearcoat:1,clearcoatRoughness:.08});
+ const shellMat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:modelTexture('rubber',color),roughness:kind.name==='CERAMIC'?.34:.16,metalness:kind.name==='CERAMIC'?.16:.025,clearcoat:1,clearcoatRoughness:.08});
  const shineMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.68,depthWrite:false});
  const seamMat=new THREE.MeshBasicMaterial({color:tint,transparent:true,opacity:.36});
  const stringMat=new THREE.MeshStandardMaterial({color:0x756b65,roughness:.82});
