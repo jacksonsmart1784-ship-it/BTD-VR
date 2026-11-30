@@ -171,21 +171,40 @@ function upgradeButton(group,label,y,color,action){
  addHitTarget(group,.94,.19,0,y,.132,action);
 }
 function addCatapult(m){
- const wood=new THREE.MeshStandardMaterial({color:0x875126,roughness:.9});
- const trim=new THREE.MeshStandardMaterial({color:0xd2a05a,roughness:.75});
- const metal=new THREE.MeshStandardMaterial({color:0x555b62,metalness:.55,roughness:.4});
- const cat=new THREE.Group();cat.position.set(0,1.04,-.08);m.model.add(cat);
- const base=new THREE.Mesh(new THREE.BoxGeometry(.48,.12,.42),wood);base.position.y=.02;cat.add(base);
- const railL=new THREE.Mesh(new THREE.BoxGeometry(.075,.32,.09),wood);railL.position.set(-.18,.22,0);railL.rotation.z=-.18;cat.add(railL);
- const railR=railL.clone();railR.position.x=.18;railR.rotation.z=.18;cat.add(railR);
- const axle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.48,12),metal);axle.rotation.z=Math.PI/2;axle.position.y=.22;cat.add(axle);
- const cross=new THREE.Mesh(new THREE.BoxGeometry(.43,.065,.08),trim);cross.position.set(0,.35,0);cat.add(cross);
- const arm=new THREE.Group();arm.position.set(0,.27,-.015);cat.add(arm);
- const beam=new THREE.Mesh(new THREE.BoxGeometry(.075,.43,.075),wood);beam.position.y=.19;arm.add(beam);
- const cup=new THREE.Mesh(new THREE.CylinderGeometry(.115,.09,.07,12),trim);cup.position.set(0,.42,0);arm.add(cup);
- const cupInset=new THREE.Mesh(new THREE.CylinderGeometry(.075,.065,.012,12),wood);cupInset.position.set(0,.46,0);arm.add(cupInset);
- const counter=new THREE.Mesh(new THREE.BoxGeometry(.2,.09,.11),trim);counter.position.set(0,-.035,.02);arm.add(counter);
- m.catapult=cat;m.catapultArm=arm;
+ if(m.catapult)return;
+ // The upgraded monkey sits on a stool beside its launcher.
+ m.model.position.x-=.28;m.seated=true;
+ const wood=new THREE.MeshStandardMaterial({color:0x79502f,roughness:.78});
+ const woodLight=new THREE.MeshStandardMaterial({color:0xb78550,roughness:.62});
+ const metal=new THREE.MeshStandardMaterial({color:0x566270,metalness:.62,roughness:.28});
+ const leather=new THREE.MeshStandardMaterial({color:0x463d38,roughness:.8});
+ const seat=new THREE.Group();seat.position.set(0,.28,-.04);m.model.add(seat);m.seat=seat;
+ const cushion=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.10,4,10),leather);cushion.rotation.x=Math.PI/2;cushion.position.y=.02;seat.add(cushion);
+ const seatBase=new THREE.Mesh(new THREE.BoxGeometry(.34,.08,.30),wood);seatBase.position.y=-.07;seat.add(seatBase);
+ for(const x of [-.12,.12]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.20,3,8),woodLight);leg.position.set(x,-.20,.04);leg.rotation.z=x*.8;seat.add(leg);}
+ m.body.position.y=.43;m.head.position.y=.72;m.armL.position.y=.53;m.armR.position.y=.53;
+ const seatedLegs=new THREE.Group();seatedLegs.position.set(0,.35,.04);m.model.add(seatedLegs);m.seatedLegs=seatedLegs;
+ for(const side of [-1,1]){
+  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.18,4,10),new THREE.MeshStandardMaterial({color:0x8b542b,roughness:.9}));thigh.position.set(side*.105,-.04,.09);thigh.rotation.x=Math.PI/2;seatedLegs.add(thigh);
+  const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.052,.16,4,10),new THREE.MeshStandardMaterial({color:0x8b542b,roughness:.9}));shin.position.set(side*.105,-.13,.22);shin.rotation.x=Math.PI/2;seatedLegs.add(shin);
+  const shoe=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),leather);shoe.scale.set(1,.62,1.35);shoe.position.set(side*.105,-.15,.31);seatedLegs.add(shoe);
+ }
+ const cat=new THREE.Group();cat.position.set(.72,.08,-.10);cat.rotation.y=-.12;m.model.add(cat);
+ const skid=new THREE.Mesh(new THREE.BoxGeometry(.67,.10,.42),wood);skid.position.y=.02;cat.add(skid);
+ for(const side of [-1,1]){
+  const support=new THREE.Mesh(new THREE.CylinderGeometry(.045,.065,.36,10),woodLight);support.position.set(side*.24,.22,0);support.rotation.z=side*.10;cat.add(support);
+  const brace=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.52,8),metal);brace.rotation.z=Math.PI/2;brace.position.set(0,.24,0);cat.add(brace);
+ }
+ const axle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.54,14),metal);axle.rotation.z=Math.PI/2;axle.position.y=.36;cat.add(axle);
+ const arm=new THREE.Group();arm.position.set(0,.35,-.02);cat.add(arm);
+ const beam=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.40,4,10),woodLight);beam.position.y=.20;arm.add(beam);
+ const spoon=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),wood);spoon.scale.set(1,.30,1.25);spoon.position.set(0,.43,-.015);arm.add(spoon);
+ const inset=new THREE.Mesh(new THREE.SphereGeometry(.085,14,10),leather);inset.scale.set(1,.26,1.2);inset.position.set(0,.455,.005);arm.add(inset);
+ const counter=new THREE.Mesh(new THREE.BoxGeometry(.20,.11,.14),metal);counter.position.set(0,-.035,.01);arm.add(counter);
+ const winch=new THREE.Group();winch.position.set(.33,.30,.02);cat.add(winch);
+ const wheel=new THREE.Mesh(new THREE.TorusGeometry(.10,.018,8,20),metal);wheel.rotation.y=Math.PI/2;winch.add(wheel);
+ for(let i=0;i<4;i++){const grip=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.09,7),woodLight);grip.rotation.z=i*Math.PI/2;grip.position.set(0,Math.cos(i*Math.PI/2)*.1,Math.sin(i*Math.PI/2)*.1);winch.add(grip);}
+ m.catapult=cat;m.catapultArm=arm;m.catapultCup=spoon;m.catapultWinch=winch;
 }
 function addProjectileTrail(projectile,color=0xffffff){
  if(projectile.userData.trail)return;
