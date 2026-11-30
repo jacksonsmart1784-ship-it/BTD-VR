@@ -329,11 +329,11 @@ function addPathUpgradeVisual(m,pathIndex,tier){
     const rivet=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),bright);rivet.position.set(0,-.205,.119);arm.add(rivet);
    }
   }else if(tier===4){
-   add(new THREE.BoxGeometry(.13,.40,.075),dark,0,.66,-.255);
-   pair(new THREE.CapsuleGeometry(.035,.22,4,8),bright,.09,.69,-.30,1,1,1,0);
+   add(new THREE.BoxGeometry(.13,.28,.045),dark,0,.70,.245);
+   pair(new THREE.CapsuleGeometry(.035,.18,4,8),bright,.09,.70,.265,1,1,1,0);
   }else{
-   pair(new THREE.CapsuleGeometry(.075,.30,4,10),primary,.29,.72,-.14,1.15,1.05,1,.48);
-   pair(new THREE.ConeGeometry(.065,.17,8),bright,.31,.86,-.13,1,1,1,.65);
+   pair(new THREE.CapsuleGeometry(.075,.30,4,10),primary,.29,.72,.12,1.15,1.05,1,.48);
+   pair(new THREE.ConeGeometry(.065,.17,8),bright,.31,.86,.13,1,1,1,.65);
   }
  }else if(pathIndex===1){
   if(tier===1){
@@ -356,22 +356,23 @@ function addPathUpgradeVisual(m,pathIndex,tier){
   }
  }else{
   if(tier===1){
-   const cape=add(new THREE.BoxGeometry(.38,.39,.035),primary,0,.56,-.265,.92,1,.85);cape.rotation.x=-.10;
-   pair(new THREE.CapsuleGeometry(.035,.17,4,8),bright,.17,.72,-.285,1,1,1,.15);
+   add(new THREE.CylinderGeometry(.018,.022,.48,8),dark,0,1.02,-.24);
+   const pennant=add(new THREE.BoxGeometry(.25,.15,.025),primary,.12,1.14,-.24);pennant.rotation.z=-.12;
+   add(new THREE.SphereGeometry(.045,10,8),bright,0,1.28,-.24);
   }else if(tier===2){
-   pair(new THREE.ConeGeometry(.065,.22,8),bright,.245,.79,-.115,1,1,1,.38);
-   pair(new THREE.SphereGeometry(.075,12,10),primary,.27,.67,-.18,1,.82,.75,0);
+   pair(new THREE.ConeGeometry(.065,.22,8),bright,.285,.94,-.12,1,1,1,.38);
+   pair(new THREE.SphereGeometry(.075,12,10),primary,.31,.82,-.17,1,.82,.75,0);
   }else if(tier===3){
    const core=add(new THREE.OctahedronGeometry(.115,1),bright,0,.355,.235,.92,1.15,.58);
    core.rotation.z=Math.PI/4;
    add(new THREE.BoxGeometry(.34,.045,.06),dark,0,.35,.19);
   }else if(tier===4){
-   pair(new THREE.CapsuleGeometry(.065,.30,4,10),primary,.27,.70,-.18,1.15,1.1,1,.62);
-   pair(new THREE.ConeGeometry(.06,.19,8),bright,.30,.86,-.19,1,1,1,.78);
+   pair(new THREE.CapsuleGeometry(.065,.30,4,10),primary,.34,.72,-.22,1.15,1.1,1,.62);
+   pair(new THREE.ConeGeometry(.06,.19,8),bright,.36,.90,-.22,1,1,1,.78);
   }else{
    add(new THREE.BoxGeometry(.54,.12,.055),dark,0,.88,-.22);
-   pair(new THREE.CapsuleGeometry(.075,.34,4,10),primary,.34,.72,-.205,1.25,1.12,1,.72);
-   pair(new THREE.ConeGeometry(.075,.22,8),bright,.39,.91,-.19,1,1,1,.9);
+   pair(new THREE.CapsuleGeometry(.075,.34,4,10),primary,.43,.68,-.27,1.28,1.12,1,.72);
+   pair(new THREE.ConeGeometry(.075,.22,8),bright,.46,.87,-.27,1,1,1,.9);
   }
  }
  m.model.add(kit);m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(kit);
