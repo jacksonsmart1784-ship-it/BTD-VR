@@ -672,7 +672,7 @@ function setTowerMenuRow(row,tower){
  if(!tower)return;
  const def=SPECIAL_TOWERS.find(t=>t.id===tower.id);
  const color=tower.id==='boomerang'?0xd6a900:tower.id==='dart'?0x2866c7:(def?def.color:0x2866c7);
- row.plate.material.color.setHex(color);
+ row.plate.material.color.setHex(new THREE.Color(color).multiplyScalar(.42).getHex());
  if(row.label.material.map)row.label.material.map.dispose();
  row.label.material.map=compactTowerLabel(tower.name+'  $'+tower.cost);
  row.label.material.needsUpdate=true;
@@ -711,7 +711,7 @@ function buildPlaceableMonkeyMenu(){
  rail.position.set(.335,-.005,.045);monkeyMenuGroup.add(rail);
  towerMenuThumb=new THREE.Mesh(new THREE.BoxGeometry(.045,.105,.022),new THREE.MeshBasicMaterial({color:0x57d9ff}));
  towerMenuThumb.position.set(.335,.225,.064);monkeyMenuGroup.add(towerMenuThumb);
- const back=new THREE.Mesh(new THREE.BoxGeometry(.565,.09,.025),new THREE.MeshStandardMaterial({color:0x555f70,roughness:.7}));
+ const back=new THREE.Mesh(roundedMenuGeometry(.565,.09,.035,.025),new THREE.MeshStandardMaterial({color:0x45556c,roughness:.62}));
  back.position.set(-.025,-.395,.045);monkeyMenuGroup.add(back);
  const backLabel=new THREE.Mesh(new THREE.PlaneGeometry(.54,.072),new THREE.MeshBasicMaterial({map:labelTex('BACK'),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
  backLabel.position.set(-.025,-.395,.064);monkeyMenuGroup.add(backLabel);
