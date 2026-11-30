@@ -812,7 +812,7 @@ function createSpecialMonkey(type,x,z){
   }
  }
  g.position.set(x,0,z);scene.add(g);
- const m={type,x,z,model:g,body,head,armL,armR,tail,pathLevels:[0,0,0],plane:acePlane,wingmen:[],barrelRig,range:def.range,cool:0,throw:0,phase:monkeys.length*.71,damage:def.damage,cooldown:def.cooldown,projectileSpeed:def.speed,upgradeLevel:0,volley:type==='tack'?2:1,pierce:1,splash:0,chain:0,slowFactor:type==='glue'?.55:.65,slowDuration:type==='glue'?2.1:1.6,dotDamage:0,dotDuration:0,incomeAmount:type==='banker'?5:0,incomeInterval:6,incomeClock:6,freezeAll:false,sentryCount:0};
+ const m={type,x,z,model:g,body,head,armL,armR,tail,pathLevels:[0,0,0],plane:acePlane,wingmen:[],barrelRig,companion:g.userData.beastPet||null,range:def.range,cool:0,throw:0,phase:monkeys.length*.71,damage:def.damage,cooldown:def.cooldown,projectileSpeed:def.speed,upgradeLevel:0,volley:type==='tack'?2:1,pierce:1,splash:0,chain:0,slowFactor:type==='glue'?.55:.65,slowDuration:type==='glue'?2.1:1.6,dotDamage:0,dotDuration:0,incomeAmount:type==='banker'?5:0,incomeInterval:6,incomeClock:6,freezeAll:false,sentryCount:0};
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});monkeys.push(m);return m;
 }
 function makeSpecialProjectile(type){
@@ -1044,7 +1044,7 @@ function select(c){
 function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(renderer.xr.getFrame(),dt);if(waveRunning&&!gameOver){spawnClock-=dt;if(spawnQueue>0&&spawnClock<=0){makeBalloon();spawnQueue--;spawnClock=.66;}balloons.forEach(b=>{const now=clock.elapsedTime;if(b.userData.glueVisual)b.userData.glueVisual.visible=(b.userData.glueUntil||0)>now;if(b.userData.dotUntil>now){b.userData.dotClock=(b.userData.dotClock||0)-dt;if(b.userData.dotClock<=0){damageBalloon(b,b.userData.dotDamage||0);b.userData.dotClock=.5;}}const frozen=(b.userData.freezeUntil||0)>now;const slowed=(b.userData.slowUntil||0)>now;const factor=frozen?0:slowed?(b.userData.slowFactor||.6):1;b.userData.progress+=dt*b.userData.speed*factor;const t=Math.min(b.userData.progress,1);b.position.copy(curve.getPoint(t));b.position.y=.56;b.rotation.z=Math.sin(now*3+b.userData.wobble)*.045;b.rotation.y=Math.sin(now*1.7+b.userData.wobble)*.07;if(t>=1){scene.remove(b);b.userData.escaped=true;if(!sandboxMode){lives--;status('Balloon escaped -1 life');}}});balloons=balloons.filter(b=>!b.userData.escaped);monkeys.forEach(m=>{
  const targets=balloons.filter(b=>Math.hypot(m.x-b.position.x,m.z-b.position.z)<=m.range);
  const target=targets.sort((a,b)=>Math.hypot(m.x-a.position.x,m.z-a.position.z)-Math.hypot(m.x-b.position.x,m.z-b.position.z))[0];
- if(target){
+ if(target&&m.type!=='ace'){
   const dx=target.position.x-m.x,dz=target.position.z-m.z;
   const desired=Math.atan2(dx,dz);
   const turn=Math.atan2(Math.sin(desired-m.model.rotation.y),Math.cos(desired-m.model.rotation.y));
@@ -1062,16 +1062,19 @@ function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(ren
    m.throw=.30;m.cool=m.boomerangCooldown;
   }else if(m.type==='dart'){
    const d=m.spike?makeSpikeBallProjectile(m.ultra?1.65:1):makeDartProjectile();
-   d.position.set(m.x,m.spike?1.30:.88,m.z+.02);
+   if(m.spike&&m.catapultCup){m.model.updateMatrixWorld(true);m.catapultCup.getWorldPosition(d.position);}else d.position.set(m.x,m.spike?1.30:.88,m.z+.02);
    const direction=target.position.clone().sub(d.position).normalize();d.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);
    scene.add(d);d.traverse(o=>{if(o.isMesh)o.castShadow=true;});darts.push({mesh:d,target,speed:m.spike?(m.ultra?7.5:6.5):9,damage:m.damage});
-   m.throw=.30;m.cool=m.spike?1.0:.72;
+   m.throw=.30;m.cool=m.dartCooldown||(m.spike?1.0:.72);
   }else{
    const count=m.volley||1;
+   const launch=new THREE.Vector3(m.x,1.02,m.z+.06);
+   if(m.type==='ace'&&m.plane){m.model.updateMatrixWorld(true);m.plane.getWorldPosition(launch);}
+   if(m.type==='mortar'||m.type==='cannon')launch.y=2.05;
    for(let shot=0;shot<count;shot++){
-    const d=makeSpecialProjectile(m.type);d.position.set(m.x+(shot-(count-1)/2)*.09,1.02,m.z+.06);
+    const d=makeSpecialProjectile(m.type);d.position.copy(launch);d.position.x+=(shot-(count-1)/2)*.09;
     const direction=target.position.clone().sub(d.position).normalize();d.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);
-    scene.add(d);darts.push({mesh:d,type:'special',effect:m.type,target,owner:m,speed:m.projectileSpeed,damage:m.damage,splash:m.splash||0,chain:m.chain||0,pierce:m.pierce||1,slowFactor:m.slowFactor,slowDuration:m.slowDuration,dotDamage:m.dotDamage||0,dotDuration:m.dotDuration||0,freezeAll:m.freezeAll,freezeDuration:m.freezeDuration});
+    scene.add(d);darts.push({mesh:d,type:'special',effect:m.type,target,owner:m,speed:m.projectileSpeed,damage:m.damage,splash:m.splash||0,chain:m.chain||0,pierce:m.pierce||1,slowFactor:m.slowFactor,slowDuration:m.slowDuration,dotDamage:m.dotDamage||0,dotDuration:m.dotDuration||0,freezeAll:m.freezeAll,freezeDuration:m.freezeDuration,arc:m.type==='mortar'||m.type==='cannon',arcStart:launch.clone(),arcElapsed:0,arcDuration:Math.min(1.35,Math.max(.55,Math.hypot(target.position.x-launch.x,target.position.z-launch.z)/(m.projectileSpeed+2))),arcHeight:m.type==='mortar'?2.1:1.5});
    }
    m.throw=.30;m.cool=m.cooldown;
   }
@@ -1080,6 +1083,7 @@ function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(ren
  if(d.mesh.userData.trail)d.mesh.userData.trail.scale.setScalar(.82+Math.sin(clock.elapsedTime*18)*.18);
  if(d.type==='special'){
   if(!balloons.includes(d.target)){scene.remove(d.mesh);d.dead=true;return;}
+  if(d.arc){d.arcElapsed+=dt;const arcT=Math.min(1,d.arcElapsed/d.arcDuration),end=d.target.position.clone();d.mesh.position.copy(d.arcStart).lerp(end,arcT);d.mesh.position.y+=Math.sin(arcT*Math.PI)*d.arcHeight;d.mesh.rotation.x+=dt*7;if(arcT>=1){scene.remove(d.mesh);d.dead=true;applySpecialImpact(d);}return;}
   const delta=d.target.position.clone().sub(d.mesh.position),dist=delta.length(),step=d.speed*dt;
   if(dist<=step+.14){scene.remove(d.mesh);d.dead=true;applySpecialImpact(d);}
   else{const direction=delta.normalize();d.mesh.position.add(direction.multiplyScalar(step));d.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);if(d.mesh.userData.spin)d.mesh.userData.spin.rotation.z+=dt*10;}
@@ -1117,6 +1121,8 @@ function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(ren
  }else{const direction=delta.normalize();d.mesh.position.add(direction.multiplyScalar(step));d.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);}
 });darts=darts.filter(d=>!d.dead);balloons=balloons.filter(b=>!b.userData.popped);if(!sandboxMode&&lives<=0){gameOver=true;waveRunning=false;status('YOU LOST — RESET GAME');}if(spawnQueue===0&&balloons.length===0&&waveRunning&&!gameOver){waveRunning=false;cash+=15;status('Wave cleared +$15');}}monkeys.forEach(m=>{
  const t=clock.elapsedTime+m.phase;
+ if(m.type==='ace'&&m.plane){const orbit=t*.52;m.plane.position.set(Math.cos(orbit)*2.25,3.15+Math.sin(t*2.1)*.16,Math.sin(orbit)*2.25);m.plane.rotation.y=Math.PI-orbit;if(m.plane.userData.propeller)m.plane.userData.propeller.rotation.z+=dt*26;if(m.wingmen)m.wingmen.forEach(w=>{w.model.position.set(Math.cos(orbit+w.phase)*2.7,3.0+Math.sin(t*2)*.13,Math.sin(orbit+w.phase)*2.7);w.model.rotation.y=Math.PI-orbit-w.phase; if(w.model.userData.propeller)w.model.userData.propeller.rotation.z+=dt*26;});}
+ if(m.companion){const petT=t*3.2;m.companion.position.x=.42+Math.cos(petT)*.12;m.companion.position.z=-.30+Math.sin(petT)*.14;m.companion.rotation.y=petT;}
  if(m.body.userData.idleBaseY===undefined)m.body.userData.idleBaseY=m.body.position.y;
  if(m.body.userData.idleBaseScale===undefined)m.body.userData.idleBaseScale=m.body.scale.y;
  m.body.position.y=m.body.userData.idleBaseY+Math.sin(t*4.2)*.022;
