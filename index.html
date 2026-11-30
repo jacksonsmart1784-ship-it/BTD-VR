@@ -218,55 +218,117 @@ function makeSpikeBallProjectile(size=1){
  spikeBall.scale.setScalar(size);addProjectileTrail(spikeBall,0xe4e9f0);
  return spikeBall;
 }
-function showUpgradeMenu(m){
- if(upgradePanel)scene.remove(upgradePanel);selectedMonkey=m;
- const panel=new THREE.Group(),bg=new THREE.Mesh(new THREE.BoxGeometry(1.04,.91,.07),new THREE.MeshStandardMaterial({color:0x14243a,roughness:.85}));panel.add(bg);
- let title='DART MONKEY';
- if(m.type==='boomerang')title=m.boomerangLevel===0?'BOOMERANG MONKEY':m.boomerangLevel===1?'COIN COMBO':m.boomerangLevel===2?'TURBO SPIN':'8-BIT BOOMSTORM';
- else if(m.type==='dart')title=m.ultra?'ULTRA JUGGERNAUT':m.spike?'SPIKE-A-PULT':'DART MONKEY';else title=(SPECIAL_TOWERS.find(t=>t.id===m.type)?.name||m.type.toUpperCase())+' LV '+m.upgradeLevel;
- const titleMesh=new THREE.Mesh(new THREE.PlaneGeometry(.92,.14),new THREE.MeshBasicMaterial({map:labelTex(title),transparent:true,depthWrite:false}));
- titleMesh.position.set(0,.34,.045);panel.add(titleMesh);
- if(m.type!=='dart'&&m.type!=='boomerang'){
-  const upgrade=(SPECIAL_UPGRADES[m.type]||[])[m.upgradeLevel];
-  if(upgrade){upgradeButton(panel,upgrade[0]+'  $'+upgrade[1],.12,0x397d9d,()=>{if(!sandboxMode&&cash<upgrade[1]){status('Need $'+upgrade[1]+' for '+upgrade[0]);return;}cash-=upgrade[1];applySpecialUpgrade(m);status(upgrade[0]+' unlocked!');showUpgradeMenu(m);});}
-  else{const maxText=new THREE.Mesh(new THREE.PlaneGeometry(.82,.12),new THREE.MeshBasicMaterial({map:labelTex('FULLY UPGRADED'),transparent:true,depthWrite:false}));maxText.position.set(0,.12,.09);panel.add(maxText);}
- }else if(m.type==='boomerang'){
-  if(m.boomerangLevel===0){
-   upgradeButton(panel,'COIN COMBO  $100',.12,0xd6a900,()=>{
-    if(!sandboxMode&&cash<100){status('Need $100 for Coin Combo');return;}
-    if(!sandboxMode)cash-=100;m.boomerangLevel=1;addMonkeyUpgradeVisual(m,1,0xffd12e);m.boomerangDamage=2;m.range=5.5;
-    if(m.heldBoomerang){m.boomerangHand.remove(m.heldBoomerang);m.heldBoomerang=makeBoomerangVisual(1);m.heldBoomerang.scale.setScalar(.34);m.heldBoomerang.position.set(.02,-.025,.10);m.boomerangHand.add(m.heldBoomerang);}
-    status('COIN COMBO unlocked!');showUpgradeMenu(m);
-   });
-  }else if(m.boomerangLevel===1){
-   upgradeButton(panel,'TURBO SPIN  $350',.12,0x168fbe,()=>{
-    if(!sandboxMode&&cash<350){status('Need $350 for Turbo Spin');return;}
-    if(!sandboxMode)cash-=350;m.boomerangLevel=2;addMonkeyUpgradeVisual(m,2,0x37dcff);m.boomerangSpeed=8.8;m.boomerangCooldown=.82;m.range=6.1;
-    if(m.heldBoomerang){m.boomerangHand.remove(m.heldBoomerang);m.heldBoomerang=makeBoomerangVisual(2);m.heldBoomerang.scale.setScalar(.34);m.heldBoomerang.position.set(.02,-.025,.10);m.boomerangHand.add(m.heldBoomerang);}
-    status('TURBO SPIN unlocked!');showUpgradeMenu(m);
-   });
-  }else if(m.boomerangLevel===2){
-   upgradeButton(panel,'8-BIT STORM  $800',.12,0x9c42ca,()=>{
-    if(!sandboxMode&&cash<800){status('Need $800 for 8-Bit Boomstorm');return;}
-    if(!sandboxMode)cash-=800;m.boomerangLevel=3;addMonkeyUpgradeVisual(m,3,0xff4fd8);m.boomerangDamage=3;m.boomerangSpeed=9.8;m.boomerangCooldown=.68;m.range=6.8;
-    if(m.heldBoomerang){m.boomerangHand.remove(m.heldBoomerang);m.heldBoomerang=makeBoomerangVisual(3);m.heldBoomerang.scale.setScalar(.40);m.heldBoomerang.position.set(.02,-.025,.10);m.boomerangHand.add(m.heldBoomerang);}
-    status('8-BIT BOOMSTORM unlocked!');showUpgradeMenu(m);
-   });
-  }else{
-   const maxText=new THREE.Mesh(new THREE.PlaneGeometry(.82,.12),new THREE.MeshBasicMaterial({map:labelTex('MAX LEVEL - HIGH SCORE!'),transparent:true,depthWrite:false}));
-   maxText.position.set(0,.12,.09);panel.add(maxText);
-  }
- }else if(!m.sharp){
-  upgradeButton(panel,'SHARPER DARTS  $100',.12,0x2866c7,()=>{if(!sandboxMode&&cash<100){status('Need $100 for Sharper Darts');return;}if(!sandboxMode)cash-=100;m.sharp=true;addMonkeyUpgradeVisual(m,1,0x63dcff);m.damage=2;status('Sharper Darts purchased');showUpgradeMenu(m);});
- }else if(!m.spike){
-  upgradeButton(panel,'SPIKE-A-PULT  $500',.12,0x9b642d,()=>{if(!sandboxMode&&cash<500){status('Need $500 for Spike-a-pult');return;}if(!sandboxMode)cash-=500;m.spike=true;addMonkeyUpgradeVisual(m,2,0xffc15a);m.damage=3;m.range=6.0;addCatapult(m);status('Spike-a-pult purchased');showUpgradeMenu(m);});
- }else if(!m.ultra){
-  upgradeButton(panel,'ULTRA JUGGERNAUT  $1000',.12,0x9a3e27,()=>{if(!sandboxMode&&cash<1000){status('Need $1000 for Ultra Juggernaut');return;}if(!sandboxMode)cash-=1000;m.ultra=true;addMonkeyUpgradeVisual(m,3,0xd58aff);m.range=7.0;m.catapult.scale.setScalar(1.65);status('ULTRA JUGGERNAUT!');showUpgradeMenu(m);});
- }else{
-  const maxText=new THREE.Mesh(new THREE.PlaneGeometry(.82,.12),new THREE.MeshBasicMaterial({map:labelTex('FULLY UPGRADED'),transparent:true,depthWrite:false}));maxText.position.set(0,.12,.09);panel.add(maxText);
+const TOWER_PATH_NAMES={"dart":["MARKSMAN","SPIKE WORKS","FIELD CRAFT"],"boomerang":["BLADE MASTER","RICOCHET","WIND WALKER"],"ninja":["SHINOBI","SHADOW TECH","SABOTAGE"],"ice":["CRYOGENICS","GLACIER","PERMAFROST"],"wizard":["ARCANE","ELEMENTAL","SORCERY"],"sniper":["SHARPSHOT","BALLISTICS","RECON"],"bomb":["DEMOLITION","CLUSTER","BLAST ZONE"],"glue":["ADHESIVE","CORROSIVE","CONTROL"],"electric":["VOLTAGE","TESLA","STORM"],"fire":["PYROTECHNIC","INFERNO","EMBER"],"engineer":["SENTRY","WORKSHOP","OVERCLOCK"],"banker":["INVESTMENTS","DIVIDENDS","MARKET MAKER"],"tack":["SPRAYER","MAELSTROM","ARSENAL"],"super":["PLASMA","SUN POWER","ASCENSION"],"dartling":["GATLING","HYDRA","RAY TECH"],"alchemist":["BREWMASTER","TRANSMUTATION","POTION LAB"],"druid":["NATURE","TEMPEST","ANCIENT GROVE"],"mortar":["ARTILLERY","SHRAPNEL","SIEGE"],"ace":["FIGHTER","BOMBING RUN","SQUADRON"],"beast":["PREDATOR","PACK LEADER","PRIMAL"],"crystal":["PRISM","REFRACTION","STARLIGHT"],"cannon":["SIEGE","PAYLOAD","FORTRESS"]};
+const TOWER_PATH_COLORS=[0xffb83d,0x44c9ff,0xb47aff];
+function towerPathNames(type){return TOWER_PATH_NAMES[type]||['POWER','TECH','SPECIAL'];}
+function towerBaseCost(m){return PLACEABLE_TOWERS.find(t=>t.id===m.type)?.cost||200;}
+function towerPathCost(m,pathIndex,level){
+ const tiers=[.72,1.05,1.55,2.25,3.15],pathScale=[1,1.12,1.24];
+ return Math.max(50,Math.round(towerBaseCost(m)*tiers[level]*pathScale[pathIndex]/5)*5);
+}
+function addPathUpgradeVisual(m,pathIndex,tier){
+ const color=TOWER_PATH_COLORS[pathIndex],material=new THREE.MeshStandardMaterial({color,metalness:.32,roughness:.28,emissive:color,emissiveIntensity:.16});
+ const anchor=m.type==='ace'&&m.plane?m.plane:m.model;
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.22+tier*.012,.012+tier*.001,8,24),material);
+ ring.position.set((pathIndex-1)*.12,.28+tier*.018,.18);ring.rotation.x=.12*pathIndex;anchor.add(ring);
+ const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.045+tier*.004,1),material);
+ gem.position.set((pathIndex-1)*.18,.72+tier*.025,.12);gem.rotation.z=.35*pathIndex;anchor.add(gem);
+ m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(ring,gem);
+}
+function addAceWingman(m,index){
+ if(!m.plane||!m.model)return;
+ const wingman=m.plane.clone(true);wingman.scale.setScalar(.78);
+ m.model.add(wingman);m.wingmen=m.wingmen||[];m.wingmen.push({model:wingman,phase:index*Math.PI});
+}
+function applyPathEffect(m,pathIndex,tier){
+ if(pathIndex===0){
+  if(m.type==='banker'){m.incomeAmount+=tier===5?4:2;}
+  else if(m.type==='ace'){m.damage+=.45;}
+  else m.damage=(m.damage||0)+(tier===5?1:.5);
+  if(m.type==='dart')m.dartPower=(m.dartPower||0)+.5;
  }
- upgradeButton(panel,'CLOSE',-.20,0x555f70,()=>{scene.remove(panel);if(upgradePanel===panel)upgradePanel=null;selectedMonkey=null;});
- panel.position.set(m.x,1.62,m.z+.45);if(camera)panel.lookAt(camera.position);scene.add(panel);upgradePanel=panel;
+ if(pathIndex===1){
+  if(m.type==='dart')m.dartCooldown=Math.max(.24,(m.dartCooldown||.72)*.91);
+  else if(m.type==='boomerang'){m.boomerangCooldown=Math.max(.28,m.boomerangCooldown*.91);m.boomerangSpeed+=.8;}
+  else if(m.type!=='banker')m.cooldown=Math.max(.22,(m.cooldown||1)*.91);
+  m.range=Math.min(14,(m.range||4)+.22);
+  m.projectileSpeed=(m.projectileSpeed||9)+1.1;
+ }
+ if(pathIndex===2){
+  switch(m.type){
+   case 'dart':
+    if(tier===2&&!m.spike){m.spike=true;m.damage+=1;addCatapult(m);}
+    if(tier===5){m.ultra=true;m.range+=.6;if(m.catapult)m.catapult.scale.setScalar(1.45);}
+    break;
+   case 'boomerang':m.boomerangDamage+=tier===5?1:.25;m.boomerangSpeed+=.45;break;
+   case 'banker':m.incomeAmount+=tier===5?5:2;m.incomeInterval=Math.max(2.8,m.incomeInterval*.94);break;
+   case 'ace':
+    m.volley=Math.min(5,(m.volley||1)+1);
+    if((tier===3||tier===5)&&m.wingmen.length<2)addAceWingman(m,m.wingmen.length+1);
+    break;
+   case 'engineer':m.sentryCount=Math.min(5,(m.sentryCount||0)+1);rebuildEngineerSentries(m);break;
+   case 'sniper':m.pierce=Math.min(6,(m.pierce||1)+1);break;
+   case 'ice':m.slowFactor=Math.max(.18,(m.slowFactor||.6)*.91);m.slowDuration+=.35;break;
+   case 'glue':m.slowFactor=Math.max(.16,(m.slowFactor||.55)*.92);m.dotDamage=(m.dotDamage||0)+.18;m.dotDuration+=.4;break;
+   case 'electric':case 'crystal':m.chain=Math.min(8,(m.chain||0)+1);break;
+   case 'mortar':case 'cannon':m.splash=(m.splash||0)+.24;break;
+   case 'tack':case 'super':case 'dartling':m.volley=Math.min(8,(m.volley||1)+1);break;
+   case 'fire':case 'alchemist':case 'ninja':m.dotDamage=(m.dotDamage||0)+.18;m.dotDuration+=.35;break;
+   case 'bomb':m.splash=(m.splash||0)+.26;break;
+   case 'druid':case 'beast':m.chain=Math.min(6,(m.chain||0)+1);m.volley=Math.min(4,(m.volley||1)+.25);break;
+   default:m.volley=Math.min(5,(m.volley||1)+.35);m.splash=(m.splash||0)+.12;
+  }
+ }
+ m.upgradeLevel=(m.pathLevels||[0,0,0]).reduce((a,b)=>a+b,0);
+}
+function rebuildEngineerSentries(m){
+ if(m.turretGroup)m.model.remove(m.turretGroup);
+ m.turretGroup=new THREE.Group();m.model.add(m.turretGroup);
+ for(let i=0;i<(m.sentryCount||0);i++){
+  const x=(i-((m.sentryCount||0)-1)/2)*.23;
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.12,12),new THREE.MeshStandardMaterial({color:0x4e5458,metalness:.35,roughness:.45}));base.position.set(x,.22,-.23);m.turretGroup.add(base);
+  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.28,10),new THREE.MeshStandardMaterial({color:0xb6c1c8,metalness:.45,roughness:.3}));barrel.rotation.x=Math.PI/2;barrel.position.set(x,.31,-.32);m.turretGroup.add(barrel);
+ }
+}
+function applyTowerPathUpgrade(m,pathIndex){
+ m.pathLevels=m.pathLevels||[0,0,0];const level=m.pathLevels[pathIndex];
+ if(level>=5){status('That path is fully upgraded');return;}
+ const cost=towerPathCost(m,pathIndex,level);
+ if(!sandboxMode&&cash<cost){status('Need $'+cost+' for '+towerPathNames(m.type)[pathIndex]);return;}
+ if(!sandboxMode)cash-=cost;
+ m.pathLevels[pathIndex]=level+1;
+ applyPathEffect(m,pathIndex,level+1);
+ addPathUpgradeVisual(m,pathIndex,level+1);playSfx('upgrade');
+ status(towerPathNames(m.type)[pathIndex]+' '+(level+1)+'/5 unlocked');
+ showUpgradeMenu(m);
+}
+function showUpgradeMenu(m){
+ if(upgradePanel)scene.remove(upgradePanel);selectedMonkey=m;m.pathLevels=m.pathLevels||[0,0,0];
+ const panel=new THREE.Group(),bg=new THREE.Mesh(new THREE.BoxGeometry(1.28,1.46,.065),new THREE.MeshStandardMaterial({color:0x101e32,roughness:.62,metalness:.16}));
+ panel.add(bg);
+ const title=new THREE.Mesh(new THREE.PlaneGeometry(1.12,.14),new THREE.MeshBasicMaterial({map:labelTex((m.type==='dart'&&m.spike?'SPIKE-A-PULT':m.type.toUpperCase())+'  •  UPGRADES'),transparent:true,depthWrite:false}));
+ title.position.set(0,.59,.05);panel.add(title);
+ const sub=new THREE.Mesh(new THREE.PlaneGeometry(1.08,.075),new THREE.MeshBasicMaterial({map:labelTex('3 PATHS  /  5 TIERS EACH'),transparent:true,depthWrite:false}));
+ sub.position.set(0,.45,.05);panel.add(sub);
+ const names=towerPathNames(m.type),ys=[.23,-.075,-.38];
+ for(let pathIndex=0;pathIndex<3;pathIndex++){
+  const level=m.pathLevels[pathIndex],next=level<5?level+1:5,cost=level<5?towerPathCost(m,pathIndex,level):0;
+  const text=level>=5?names[pathIndex]+'  •  MAX 5/5':names[pathIndex]+'  '+level+'/5  →  '+next+'/5   $'+cost;
+  const button=new THREE.Mesh(new THREE.BoxGeometry(1.04,.205,.045),new THREE.MeshStandardMaterial({color:TOWER_PATH_COLORS[pathIndex],roughness:.48,metalness:.16}));
+  button.position.set(0,ys[pathIndex],.07);panel.add(button);
+  const label=new THREE.Mesh(new THREE.PlaneGeometry(.99,.17),new THREE.MeshBasicMaterial({map:labelTex(text),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+  label.position.set(0,ys[pathIndex],.096);panel.add(label);
+  const hit=new THREE.Mesh(new THREE.PlaneGeometry(1.10,.225),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
+  hit.position.set(0,ys[pathIndex],.122);hit.renderOrder=1000;hit.userData.action=()=>applyTowerPathUpgrade(m,pathIndex);panel.add(hit);
+  if(level>=5){button.material.color.setHex(0x44566a);hit.userData.action=()=>status(names[pathIndex]+' is MAXED');}
+ }
+ const close=new THREE.Mesh(new THREE.BoxGeometry(.90,.12,.035),new THREE.MeshStandardMaterial({color:0x58677d,roughness:.62}));
+ close.position.set(0,-.63,.06);panel.add(close);
+ const closeLabel=new THREE.Mesh(new THREE.PlaneGeometry(.86,.09),new THREE.MeshBasicMaterial({map:labelTex('CLOSE'),transparent:true,depthWrite:false}));
+ closeLabel.position.set(0,-.63,.085);panel.add(closeLabel);
+ const closeHit=new THREE.Mesh(new THREE.PlaneGeometry(.96,.15),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthTest:false,depthWrite:false}));
+ closeHit.position.set(0,-.63,.11);closeHit.userData.action=()=>{scene.remove(panel);if(upgradePanel===panel)upgradePanel=null;selectedMonkey=null;};panel.add(closeHit);
+ panel.position.set(m.x,1.72,m.z+.50);if(camera)panel.lookAt(camera.position);scene.add(panel);upgradePanel=panel;
 }
 function updateModeButtonLabels(){
  const update=(mesh,label)=>{if(!mesh)return;if(mesh.material.map)mesh.material.map.dispose();mesh.material.map=labelTex(label);mesh.material.needsUpdate=true;};
@@ -597,7 +659,7 @@ function monkey(x,z){
  function makeArm(side){const pivot=new THREE.Group();pivot.position.set(side*.17,.62,0);const arm=new THREE.Mesh(new THREE.SphereGeometry(.1,12,10),brown);arm.position.set(side*.035,-.13,.025);arm.scale.set(.90,1.20,.88);pivot.add(arm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),tan);hand.position.set(side*.055,-.255,.05);pivot.add(hand);g.add(pivot);return pivot;}
  const armL=makeArm(-1),armR=makeArm(1),tail=addMonkeyTail(g,0x8b542b);
  g.position.set(x,0,z);scene.add(g);
- const m={type:'dart',x,z,model:g,body,head,armL,armR,tail,range:4.5,cool:0,throw:0,phase:monkeys.length*.83,sharp:false,spike:false,ultra:false,damage:1,catapult:null,catapultArm:null};
+ const m={type:'dart',x,z,model:g,body,head,armL,armR,tail,pathLevels:[0,0,0],dartCooldown:.72,range:4.5,cool:0,throw:0,phase:monkeys.length*.83,sharp:false,spike:false,ultra:false,damage:1,catapult:null,catapultArm:null};
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});
  monkeys.push(m);
 }
@@ -648,7 +710,7 @@ function boomerangMonkey(x,z){
  const left=arm(-1),right=arm(1),tail=addMonkeyTail(g,0x87502b);
  const held=makeBoomerangVisual(0);held.scale.setScalar(.34);held.position.set(.02,-.025,.10);right.hand.add(held);
  g.position.set(x,0,z);scene.add(g);
- const m={type:'boomerang',x,z,model:g,body,head,armL:left.pivot,armR:right.pivot,tail,boomerangHand:right.hand,heldBoomerang:held,range:5.0,cool:0,throw:0,phase:monkeys.length*.83,boomerangLevel:0,boomerangDamage:1,boomerangCooldown:1.05,boomerangSpeed:7.6};
+ const m={type:'boomerang',x,z,model:g,body,head,armL:left.pivot,armR:right.pivot,tail,pathLevels:[0,0,0],boomerangHand:right.hand,heldBoomerang:held,range:5.0,cool:0,throw:0,phase:monkeys.length*.83,boomerangLevel:0,boomerangDamage:1,boomerangCooldown:1.05,boomerangSpeed:7.6};
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});monkeys.push(m);
 }
 function makeBoomerangProjectile(level=0){return makeBoomerangVisual(level);}
@@ -707,7 +769,7 @@ function createSpecialMonkey(type,x,z){
   }
  }
  g.position.set(x,0,z);scene.add(g);
- const m={type,x,z,model:g,body,head,armL,armR,tail,range:def.range,cool:0,throw:0,phase:monkeys.length*.71,damage:def.damage,cooldown:def.cooldown,projectileSpeed:def.speed,upgradeLevel:0,volley:type==='tack'?2:1,pierce:1,splash:0,chain:0,slowFactor:type==='glue'?.55:.65,slowDuration:type==='glue'?2.1:1.6,dotDamage:0,dotDuration:0,incomeAmount:type==='banker'?5:0,incomeInterval:6,incomeClock:6,freezeAll:false,sentryCount:0};
+ const m={type,x,z,model:g,body,head,armL,armR,tail,pathLevels:[0,0,0],range:def.range,cool:0,throw:0,phase:monkeys.length*.71,damage:def.damage,cooldown:def.cooldown,projectileSpeed:def.speed,upgradeLevel:0,volley:type==='tack'?2:1,pierce:1,splash:0,chain:0,slowFactor:type==='glue'?.55:.65,slowDuration:type==='glue'?2.1:1.6,dotDamage:0,dotDuration:0,incomeAmount:type==='banker'?5:0,incomeInterval:6,incomeClock:6,freezeAll:false,sentryCount:0};
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});monkeys.push(m);return m;
 }
 function makeSpecialProjectile(type){
