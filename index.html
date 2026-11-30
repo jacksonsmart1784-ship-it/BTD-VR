@@ -287,7 +287,7 @@ function buildPlaceableMonkeyMenu(){
  rail.position.set(.335,-.005,.045);monkeyMenuGroup.add(rail);
  towerMenuThumb=new THREE.Mesh(new THREE.BoxGeometry(.045,.105,.022),new THREE.MeshBasicMaterial({color:0x57d9ff}));
  towerMenuThumb.position.set(.335,.225,.064);monkeyMenuGroup.add(towerMenuThumb);
- const back=new THREE.Mesh(new THREE.Mesh(new THREE.BoxGeometry(.565,.09,.025),new THREE.MeshStandardMaterial({color:0x555f70})).geometry,new THREE.MeshStandardMaterial({color:0x555f70}));
+ const back=new THREE.Mesh(new THREE.BoxGeometry(.565,.09,.025),new THREE.MeshStandardMaterial({color:0x555f70,roughness:.7}));
  back.position.set(-.025,-.395,.045);monkeyMenuGroup.add(back);
  const backLabel=new THREE.Mesh(new THREE.PlaneGeometry(.54,.072),new THREE.MeshBasicMaterial({map:labelTex('BACK'),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
  backLabel.position.set(-.025,-.395,.064);monkeyMenuGroup.add(backLabel);
