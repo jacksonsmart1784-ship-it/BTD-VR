@@ -65,9 +65,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#53c94e;fon
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const btn=document.getElementById('vrBtn'),exit=document.getElementById('vrExit');
 const hide2D=[];
-let renderer,scene,camera,clock,controllers=[],raycaster=new THREE.Raycaster(),ground;
+let renderer,scene,camera,clock,controllers=[],raycaster=new THREE.Raycaster(),ground,pathEdge,pathSurface,arenaGroup;
 let cash=250,lives=20,wave=0,sandboxMode=false,placing=false,balloons=[],monkeys=[],darts=[],spawnQueue=0,spawnClock=0,waveRunning=false,gameOver=false;
-let wristCanvas,wristCtx,wristTexture,wristMesh,menuGroup,mainMenuGroup,monkeyMenuGroup,sandboxButtonLabel=null,startWaveButtonLabel=null;
+let wristCanvas,wristCtx,wristTexture,wristMesh,menuGroup,mainMenuGroup,monkeyMenuGroup,mapMenuGroup,sandboxButtonLabel=null,startWaveButtonLabel=null,mapButtonLabel=null;
 let selectedMonkey=null,upgradePanel=null,placingType=null,towerMenuScroll=0,towerScrollLatched=false,towerMenuRows=[],towerMenuThumb=null;
 let locomotionBaseSpace=null,locomotionOffset=new THREE.Vector3(),locomotionYaw=0;
 let gripPrevious=new Map(),snapTurnLatched=false;
@@ -86,7 +86,13 @@ const SPECIAL_TOWERS=[
 {id:'tack',name:'TACK SHOOTER MONKEY',cost:425,range:4.5,damage:1,cooldown:1.45,speed:12,color:0xc8443d},
 {id:'super',name:'SUPER MONKEY',cost:1800,range:7.5,damage:3,cooldown:.48,speed:23,color:0xf2c52e},
 {id:'dartling',name:'DARTLING GUNNER',cost:750,range:10,damage:1,cooldown:.78,speed:25,color:0x547b55},
-{id:'alchemist',name:'ALCHEMIST MONKEY',cost:600,range:5.2,damage:1,cooldown:1.3,speed:9,color:0x8e5bb5}
+{id:'alchemist',name:'ALCHEMIST MONKEY',cost:600,range:5.2,damage:1,cooldown:1.3,speed:9,color:0x8e5bb5},
+{id:'druid',name:'DRUID MONKEY',cost:520,range:5.7,damage:2,cooldown:1.3,speed:10,color:0x399c58},
+{id:'mortar',name:'MORTAR MONKEY',cost:850,range:9.5,damage:3,cooldown:1.85,speed:7,color:0xb46b42},
+{id:'ace',name:'MONKEY ACE',cost:950,range:7.2,damage:1,cooldown:.68,speed:17,color:0x6f8ec8},
+{id:'beast',name:'BEAST HANDLER',cost:780,range:5.8,damage:2,cooldown:1.25,speed:10,color:0x8c694a},
+{id:'crystal',name:'CRYSTAL MONKEY',cost:720,range:5.8,damage:2,cooldown:1.35,speed:10,color:0x58d9eb},
+{id:'cannon',name:'CANNON MONKEY',cost:900,range:6.4,damage:4,cooldown:2.05,speed:8,color:0x6d707a}
 ];
 const SPECIAL_UPGRADES={
 ninja:[['SHADOW STEPS',150],['CLONE ARMY',450],['DRAGON SHURIKEN',900]],
@@ -102,11 +108,23 @@ banker:[['POCKET CHANGE',250],['INVESTMENT',650],['MONEY EMPIRE',1400]],
 tack:[['TACK SPRAYER',250],['RING OF TACKS',650],['SUPER MAELSTROM',1600]],
 super:[['SUPER RANGE',500],['LASER VISION',1200],['PLASMA BLAST',3000]],
 dartling:[['HYDRA ROCKETS',450],['LASER CANNON',1000],['RAY OF DOOM',2600]],
-alchemist:[['STRONGER CONCOCTION',250],['ACID MIXTURE',650],['PERMANENT BREW',1800]]
+alchemist:[['STRONGER CONCOCTION',250],['ACID MIXTURE',650],['PERMANENT BREW',1800]],
+druid:[['THORNED VINES',250],['NATURE SPIRIT',700],['ANCIENT GROVE',1700]],
+mortar:[['HEAVY SHELLS',350],['AIRBURST',850],['METEOR BARRAGE',1900]],
+ace:[['WING CLIP',300],['SQUADRON',850],['ACE COMMANDER',2100]],
+beast:[['SHARP CLAWS',300],['WILD PACK',750],['APEX PREDATOR',1850]],
+crystal:[['PRISM SHARDS',300],['REFRACTION',800],['STARLIGHT CORE',2000]],
+cannon:[['REINFORCED BARREL',350],['DOUBLE BLAST',900],['SIEGE MODE',2200]]
 };
 const PLACEABLE_TOWERS=[{id:'dart',name:'DART MONKEY',cost:150},{id:'boomerang',name:'BOOMERANG MONKEY',cost:200},...SPECIAL_TOWERS.map(t=>({id:t.id,name:t.name,cost:t.cost}))];
-const path=[[-5,0,-3],[-2,0,-3],[-2,0,0],[1.2,0,0],[1.2,0,3],[4,0,3],[4,0,0],[5.5,0,0]];
-const curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],-.08,p[2])));
+const MAPS=[
+{name:'SUNNY MEADOW',short:'MEADOW',theme:'meadow',sky:0x91d9ff,ground:0x72c45f,road:0xc6a36a,edge:0x866342,points:[[-5,0,-3],[-2,0,-3],[-2,0,0],[1.2,0,0],[1.2,0,3],[4,0,3],[4,0,0],[5.5,0,0]]},
+{name:'DUNE TEMPLE',short:'DUNE',theme:'desert',sky:0xffc17b,ground:0xd9ad63,road:0xd2a16b,edge:0x8e5d3c,points:[[-5,0,-3.5],[-1.8,0,-3.5],[-1.8,0,-1],[2.2,0,-1],[2.2,0,2.3],[-2.6,0,2.3],[-2.6,0,4],[5,0,4]]},
+{name:'FROST KINGDOM',short:'FROST',theme:'frost',sky:0x9cc9ef,ground:0xc8e4f2,road:0xa5c5d7,edge:0x577c9a,points:[[-5,0,-4],[4.8,0,-4],[4.8,0,-1.2],[-3.8,0,-1.2],[-3.8,0,1.6],[3.5,0,1.6],[3.5,0,4],[5,0,4]]},
+{name:'VOLCANO RIDGE',short:'VOLCANO',theme:'volcano',sky:0x784d57,ground:0x45434a,road:0x5b4440,edge:0x211f27,points:[[-5,0,3],[-3,0,3],[-3,0,-2],[0,0,-2],[0,0,3],[3.4,0,3],[3.4,0,-3],[5,0,-3]]}
+];
+let selectedMapIndex=0,path=MAPS[0].points;
+let curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],-.22,p[2])));
 function wristUpdate(){if(!wristCtx)return;wristCtx.fillStyle='#10233b';wristCtx.fillRect(0,0,512,192);wristCtx.strokeStyle='#58d9ff';wristCtx.lineWidth=7;wristCtx.strokeRect(5,5,502,182);wristCtx.textAlign='center';wristCtx.font='bold 46px Arial';wristCtx.fillStyle='#ffd84b';wristCtx.fillText(sandboxMode?'CASH ∞':'CASH $'+cash,256,76);wristCtx.fillStyle='#ff7777';wristCtx.font='bold 40px Arial';wristCtx.fillText((sandboxMode?'LIVES ∞':'LIVES '+lives)+'  •  WAVE '+wave,256,145);wristTexture.needsUpdate=true;}
 function status(t){wristUpdate();const el=document.getElementById('vrStatus')||document.createElement('div');el.id='vrStatus';el.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:15;background:#17283ddd;color:white;padding:8px 12px;border-radius:10px;font:bold 15px system-ui';el.textContent=t;if(!el.parentNode)document.body.appendChild(el);setTimeout(()=>{if(el.textContent===t)el.remove();},2200);}
 function labelTex(t){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='white';x.font='bold 44px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,64);return new THREE.CanvasTexture(c);}
