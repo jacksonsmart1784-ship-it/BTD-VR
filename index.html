@@ -478,9 +478,17 @@ function addArenaScenery(){
   for(let i=0;i<16;i++)rock(-7+(i%8)*2,i<8?-5.7:5.7,.28,0x36333a);
  }
 }
+function disposeArenaNode(root){
+ if(!root)return;const geometries=new Set(),materials=new Set();
+ root.traverse(node=>{
+  if(node.geometry)geometries.add(node.geometry);
+  if(node.material){if(Array.isArray(node.material))node.material.forEach(m=>materials.add(m));else materials.add(node.material);}
+ });
+ geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+}
 function buildArenaMap(){
  const cfg=MAPS[selectedMapIndex];
- if(ground)scene.remove(ground);if(pathEdge)scene.remove(pathEdge);if(pathSurface)scene.remove(pathSurface);if(arenaGroup)scene.remove(arenaGroup);
+ for(const oldNode of [ground,pathEdge,pathSurface,arenaGroup]){if(oldNode){scene.remove(oldNode);disposeArenaNode(oldNode);}}
  path=cfg.points;curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],-.22,p[2])));
  scene.background=new THREE.Color(cfg.sky);scene.fog=new THREE.Fog(cfg.sky,24,58);
  ground=new THREE.Mesh(new THREE.PlaneGeometry(20,16),new THREE.MeshStandardMaterial({color:cfg.ground,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
