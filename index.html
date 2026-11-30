@@ -472,8 +472,8 @@ function evolveMonkeyAppearance(m,pathIndex,tier){
   if(tier===5){add(new THREE.BoxGeometry(.48,.42,.30),gold,[0,.52,-.32],[1.15,1.12,1]);add(new THREE.CapsuleGeometry(.12,.30,4,8),metal,[.32,.69,.10],[1,1,1]);}
  }
  // Gradual body/posture evolution (no cosmetic ring/glow layers).
- const factor=1+ tier*.035;m.body.scale.multiplyScalar(factor);m.head.scale.multiplyScalar(1+ tier*.012);
- m.model.userData.evolutionTier=Math.max(m.model.userData.evolutionTier||0,tier);
+ const total=(m.pathLevels||[0,0,0]).reduce((a,b)=>a+b,0);m.body.userData.baseEvolutionScale=m.body.userData.baseEvolutionScale||m.body.scale.clone();m.head.userData.baseEvolutionScale=m.head.userData.baseEvolutionScale||m.head.scale.clone();m.body.scale.copy(m.body.userData.baseEvolutionScale).multiplyScalar(1+Math.min(.28,total*.018));m.head.scale.copy(m.head.userData.baseEvolutionScale).multiplyScalar(1+Math.min(.12,total*.008));
+ m.model.userData.evolutionTier=total;
 }
 function applyTowerPathUpgrade(m,pathIndex){
  m.pathLevels=m.pathLevels||[0,0,0];const level=m.pathLevels[pathIndex];
