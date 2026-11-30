@@ -446,6 +446,69 @@ function rebuildEngineerSentries(m){
  }
 }
 // Upgrade evolution: change the monkey's silhouette, clothing, equipment and weapon rather than adding colored rings.
+function addUniqueTierFiveForm(m,pathIndex){
+ if(!m||!m.model)return;
+ const g=m.model,gear=m.tierFiveFormGear||(m.tierFiveFormGear=[]);
+ const mat=(color,metalness=.18,roughness=.62)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
+ const brown=mat(0x754426),dark=mat(0x252c35,.48,.38),gold=mat(0xd7a641,.42,.35),steel=mat(0x8497a8,.58,.3),accent=mat(0x7b3dbb,.22,.4),ice=mat(0x9cecff,.25,.25);
+ const add=(geo,material,pos,scale=[1,1,1],rot=[0,0,0])=>{const o=new THREE.Mesh(geo,material);o.position.set(...pos);o.scale.set(...scale);o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;g.add(o);gear.push(o);return o;};
+ const pair=(geo,material,x,y,z,scale=[1,1,1])=>[-1,1].forEach(side=>add(geo,material,[side*x,y,z],scale,[0,0,side*.12]));
+ // Unique silhouette piece(s) for each tower type, with path-dependent design variations.
+ switch(m.type){
+ case 'dart':
+  add(new THREE.BoxGeometry(.48,.35,.38),brown,[0,.48,-.34],[1.15,1,1]);add(new THREE.CylinderGeometry(.06,.09,.65,10),steel,[.30,.73,.22],[1,1,1],[Math.PI/2,0,Math.PI/2]);pair(new THREE.CapsuleGeometry(.09,.23,4,8),gold,.25,.76,.10);if(pathIndex===2){add(new THREE.ConeGeometry(.30,.42,8),gold,[0,1.23,0]);add(new THREE.BoxGeometry(.38,.08,.36),dark,[0,.28,-.34]);}break;
+ case 'boomerang':
+  pair(new THREE.BoxGeometry(.20,.34,.14),steel,.29,.69,.18);pair(new THREE.ConeGeometry(.12,.30,6),gold,.32,.84,.24,[1,1,1]);add(new THREE.CapsuleGeometry(.09,.32,4,8),dark,[0,.72,-.32],[1.2,1,1]);add(new THREE.ConeGeometry(.24,.34,8),gold,[0,1.18,0]);break;
+ case 'ninja':
+  add(new THREE.ConeGeometry(.26,.38,8),dark,[0,1.16,0]);add(new THREE.BoxGeometry(.48,.12,.13),gold,[0,.88,.22]);pair(new THREE.CylinderGeometry(.025,.035,.52,8),steel,.23,.65,.25,[1,1,1]);add(new THREE.BoxGeometry(.32,.30,.18),dark,[0,.49,-.27]);break;
+ case 'ice':
+  add(new THREE.ConeGeometry(.28,.46,6),ice,[0,1.20,0]);pair(new THREE.ConeGeometry(.13,.42,5),ice,.28,.62,-.04);add(new THREE.BoxGeometry(.42,.32,.25),steel,[0,.50,-.28]);add(new THREE.CapsuleGeometry(.09,.28,4,8),ice,[0,.68,.25]);break;
+ case 'wizard':
+  add(new THREE.ConeGeometry(.34,.62,8),accent,[0,1.35,0]);add(new THREE.CylinderGeometry(.035,.055,.82,8),gold,[.34,.55,.05]);add(new THREE.SphereGeometry(.16,16,12),ice,[.34,1.00,.05]);add(new THREE.BoxGeometry(.40,.26,.22),accent,[0,.48,-.28]);break;
+ case 'sniper':
+  add(new THREE.BoxGeometry(.48,.38,.26),dark,[0,.51,-.30]);add(new THREE.CylinderGeometry(.035,.055,1.12,10),steel,[.25,.67,.35],[1,1,1],[Math.PI/2,0,0]);add(new THREE.BoxGeometry(.16,.16,.20),gold,[.25,.76,.18]);add(new THREE.SphereGeometry(.18,12,10),dark,[0,1.10,0]);break;
+ case 'bomb':
+  add(new THREE.SphereGeometry(.28,16,12),dark,[0,.55,-.28]);add(new THREE.CylinderGeometry(.035,.035,.22,8),gold,[.08,.83,-.28]);add(new THREE.ConeGeometry(.30,.34,8),gold,[0,1.18,0]);pair(new THREE.BoxGeometry(.12,.24,.15),steel,.23,.64,.18);break;
+ case 'glue':
+  add(new THREE.CylinderGeometry(.20,.24,.48,12),mat(0x3e8f3b),[0,.56,-.28]);add(new THREE.CylinderGeometry(.13,.13,.10,10),gold,[0,.85,-.28]);add(new THREE.BoxGeometry(.44,.28,.24),mat(0x3b6239),[0,.47,.22]);add(new THREE.CapsuleGeometry(.08,.30,4,8),steel,[.30,.67,.16]);break;
+ case 'electric':
+  pair(new THREE.CylinderGeometry(.04,.06,.60,8),steel,.28,.72,.08);add(new THREE.TorusGeometry(.22,.045,8,16),gold,[0,.92,-.04],[1,1,1],[Math.PI/2,0,0]);add(new THREE.SphereGeometry(.16,12,10),ice,[0,1.13,-.04]);add(new THREE.BoxGeometry(.40,.30,.24),dark,[0,.49,-.28]);break;
+ case 'fire':
+  add(new THREE.ConeGeometry(.32,.55,7),mat(0xc53a19),[0,1.22,0]);add(new THREE.ConeGeometry(.20,.38,7),gold,[0,1.12,.14]);pair(new THREE.CapsuleGeometry(.07,.26,4,8),dark,.26,.66,.10);add(new THREE.BoxGeometry(.40,.30,.24),mat(0x8d3825),[0,.48,-.28]);break;
+ case 'engineer':
+  add(new THREE.BoxGeometry(.48,.42,.32),gold,[0,.51,-.32]);add(new THREE.CylinderGeometry(.06,.08,.54,8),steel,[.30,.68,.12],[1,1,1],[Math.PI/2,0,0]);add(new THREE.ConeGeometry(.20,.28,6),gold,[0,1.17,0]);pair(new THREE.BoxGeometry(.14,.20,.16),dark,.23,.68,.17);break;
+ case 'banker':
+  add(new THREE.BoxGeometry(.46,.38,.30),gold,[0,.50,-.30]);add(new THREE.CylinderGeometry(.07,.07,.36,10),steel,[.28,.72,.12],[1,1,1],[Math.PI/2,0,0]);add(new THREE.ConeGeometry(.22,.30,8),gold,[0,1.16,0]);add(new THREE.BoxGeometry(.38,.10,.22),dark,[0,.28,-.32]);break;
+ case 'tack':
+  add(new CylinderGeometrySafe(.34,.34,.36,12),steel,[0,.48,-.28]);pair(new THREE.ConeGeometry(.10,.36,8),gold,.30,.67,.20);add(new THREE.ConeGeometry(.24,.34,8),gold,[0,1.16,0]);break;
+ case 'super':
+  add(new THREE.ConeGeometry(.34,.48,8),gold,[0,1.26,0]);add(new THREE.BoxGeometry(.48,.40,.26),gold,[0,.52,-.30]);pair(new THREE.CapsuleGeometry(.10,.30,4,8),steel,.28,.70,.20);add(new THREE.BoxGeometry(.44,.10,.24),dark,[0,.28,-.30]);break;
+ case 'dartling':
+  add(new THREE.BoxGeometry(.50,.40,.30),dark,[0,.51,-.32]);add(new THREE.CylinderGeometry(.05,.075,.86,10),steel,[.30,.69,.26],[1,1,1],[Math.PI/2,0,0]);add(new THREE.BoxGeometry(.22,.14,.24),gold,[.30,.82,.10]);add(new THREE.ConeGeometry(.24,.30,8),gold,[0,1.16,0]);break;
+ case 'alchemist':
+  add(new THREE.CylinderGeometry(.20,.25,.48,10),accent,[0,.56,-.28]);add(new THREE.ConeGeometry(.13,.22,8),gold,[0,.90,-.28]);pair(new THREE.CapsuleGeometry(.07,.28,4,8),steel,.28,.68,.10);add(new THREE.ConeGeometry(.25,.38,8),accent,[0,1.18,0]);break;
+ case 'druid':
+  pair(new THREE.ConeGeometry(.12,.42,6),mat(0x3b8e42),.26,.68,.02);add(new THREE.ConeGeometry(.28,.48,8),mat(0x27613a),[0,1.20,0]);add(new THREE.BoxGeometry(.40,.30,.22),brown,[0,.48,-.28]);add(new THREE.SphereGeometry(.13,12,10),gold,[0,.98,.12]);break;
+ case 'mortar':
+  add(new THREE.CylinderGeometry(.16,.24,.44,10),dark,[0,.48,-.30]);add(new THREE.CylinderGeometry(.10,.14,.68,10),steel,[.30,.68,.18],[1,1,1],[Math.PI/2,0,0]);add(new THREE.BoxGeometry(.40,.28,.24),brown,[0,.48,-.30]);add(new THREE.ConeGeometry(.24,.30,8),gold,[0,1.16,0]);break;
+ case 'ace':
+  add(new THREE.BoxGeometry(.42,.30,.28),steel,[0,.50,-.32]);pair(new THREE.CylinderGeometry(.035,.06,.52,8),dark,.28,.69,.18);add(new THREE.ConeGeometry(.24,.34,8),gold,[0,1.16,0]);break;
+ case 'beast':
+  add(new THREE.ConeGeometry(.32,.46,7),brown,[0,1.20,0]);pair(new THREE.CapsuleGeometry(.11,.30,4,8),gold,.28,.67,.12);add(new THREE.BoxGeometry(.42,.30,.24),dark,[0,.48,-.30]);add(new THREE.SphereGeometry(.16,12,10),gold,[0,.95,.12]);break;
+ case 'crystal':
+  pair(new THREE.OctahedronGeometry(.20,1),ice,.25,.72,.10);add(new THREE.OctahedronGeometry(.30,1),ice,[0,1.14,0]);add(new THREE.BoxGeometry(.42,.32,.24),steel,[0,.49,-.30]);break;
+ case 'cannon':
+  add(new THREE.CylinderGeometry(.22,.28,.50,12),dark,[0,.50,-.30]);add(new THREE.CylinderGeometry(.12,.16,.78,12),steel,[.30,.68,.22],[1,1,1],[Math.PI/2,0,0]);pair(new THREE.CylinderGeometry(.08,.12,.30,10),gold,.26,.42,-.05);add(new THREE.ConeGeometry(.24,.30,8),gold,[0,1.16,0]);break;
+ default:
+  add(new THREE.BoxGeometry(.44,.34,.24),gold,[0,.50,-.30]);add(new THREE.ConeGeometry(.24,.34,8),gold,[0,1.16,0]);
+ }
+ // The three path final forms get a distinct shoulder/weapon silhouette as well.
+ if(pathIndex===0){pair(new THREE.CapsuleGeometry(.10,.24,4,8),gold,.28,.67,.10);add(new THREE.BoxGeometry(.44,.12,.20),steel,[0,.30,-.28]);}
+ else if(pathIndex===1){add(new THREE.BoxGeometry(.48,.30,.26),steel,[0,.50,-.32]);add(new THREE.SphereGeometry(.16,12,10),gold,[0,1.05,-.04]);}
+ else {add(new THREE.ConeGeometry(.26,.38,8),gold,[0,1.18,0]);pair(new THREE.CylinderGeometry(.045,.06,.48,8),steel,.26,.67,.12);}
+ g.userData.uniqueTierFivePath=pathIndex;
+}
+function CylinderGeometrySafe(radiusTop,radiusBottom,height,radialSegments){return new THREE.CylinderGeometry(radiusTop,radiusBottom,height,radialSegments);}
 function evolveMonkeyAppearance(m,pathIndex,tier){
  if(!m||!m.model)return;
  m.evolutionGear=m.evolutionGear||[[],[],[]];
@@ -471,6 +534,7 @@ function evolveMonkeyAppearance(m,pathIndex,tier){
   if(tier===4){add(new THREE.BoxGeometry(.42,.34,.24),metal,[0,.52,-.31],[1.15,1.1,1]);add(new THREE.ConeGeometry(.16,.24,8),gold,[0,1.15,.04],[1,1,1]);}
   if(tier===5){add(new THREE.BoxGeometry(.48,.42,.30),gold,[0,.52,-.32],[1.15,1.12,1]);add(new THREE.CapsuleGeometry(.12,.30,4,8),metal,[.32,.69,.10],[1,1,1]);}
  }
+ if(tier===5)addUniqueTierFiveForm(m,pathIndex);
  // Gradual body/posture evolution (no cosmetic ring/glow layers).
  const total=(m.pathLevels||[0,0,0]).reduce((a,b)=>a+b,0);m.body.userData.baseEvolutionScale=m.body.userData.baseEvolutionScale||m.body.scale.clone();m.head.userData.baseEvolutionScale=m.head.userData.baseEvolutionScale||m.head.scale.clone();m.body.scale.copy(m.body.userData.baseEvolutionScale).multiplyScalar(1+Math.min(.28,total*.018));m.head.scale.copy(m.head.userData.baseEvolutionScale).multiplyScalar(1+Math.min(.12,total*.008));
  m.model.userData.evolutionTier=total;
