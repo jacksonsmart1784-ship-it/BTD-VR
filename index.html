@@ -664,6 +664,7 @@ function updateHandMenuMotion(dt){
 function updateHandMenuHover(dt,alpha=1-Math.exp(-dt*20)){
  const visibleHits=[];
  for(const hit of handMenuHitTargets){
+  if(!hit.parent){handMenuHitTargets.delete(hit);continue;}
   if(!hit.userData.action)continue;
   let node=hit,visible=true;while(node&&node!==scene){if(!node.visible){visible=false;break;}node=node.parent;}
   if(visible)visibleHits.push(hit);
@@ -678,7 +679,7 @@ function updateHandMenuHover(dt,alpha=1-Math.exp(-dt*20)){
   if(hit?.userData.hoverTargets)hit.userData.hoverTargets.forEach(mesh=>hovered.add(mesh));
  }
  handMenuHoverMeshes.forEach(mesh=>{
-  if(!mesh.parent)return;
+  if(!mesh.parent){handMenuHoverMeshes.delete(mesh);return;}
   const base=mesh.userData.handMenuBaseScale||mesh.scale;
   mesh.scale.lerp(base.clone().multiplyScalar(hovered.has(mesh)?1.055:1),alpha);
   if(mesh.material&&mesh.material.emissive&&Number.isFinite(mesh.userData.handMenuBaseEmissive)){
@@ -757,7 +758,7 @@ function buildPlaceableMonkeyMenu(){
  const title=new THREE.Mesh(new THREE.PlaneGeometry(.60,.09),new THREE.MeshBasicMaterial({map:labelTex('MONKEY SHOP'),transparent:true,depthWrite:false}));
  title.position.set(-.02,.425,.04);monkeyMenuGroup.add(title);
  [.285,.16,.035,-.09,-.215].forEach(y=>addTowerMenuRow(y));
- const rail=new THREE.Mesh(new THREE.BoxGeometry(.014,.62,.012),new THREE.MeshBasicMaterial({color:0x71849a}));
+ const rail=new THREE.Mesh(new THREE.CapsuleGeometry(.009,.60,4,10),new THREE.MeshBasicMaterial({color:0x71849a}));
  rail.position.set(.335,-.005,.045);monkeyMenuGroup.add(rail);
  towerMenuThumb=new THREE.Mesh(new THREE.CapsuleGeometry(.023,.075,5,12),new THREE.MeshBasicMaterial({color:0x57d9ff}));
  towerMenuThumb.position.set(.335,.225,.064);towerMenuThumb.userData.targetY=.225;monkeyMenuGroup.add(towerMenuThumb);
