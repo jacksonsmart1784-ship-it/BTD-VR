@@ -73,20 +73,20 @@ let locomotionBaseSpace=null,locomotionOffset=new THREE.Vector3(),locomotionYaw=
 let gripPrevious=new Map(),snapTurnLatched=false;
 const SNAP_TURN_STEP=Math.PI/6,GRIP_MOVE_GAIN=1.15;
 const SPECIAL_TOWERS=[
-{id:'ninja',name:'NINJA MONKEY',cost:300,range:5.2,damage:1,cooldown:.62,speed:12,color:0x292d38},
-{id:'ice',name:'ICE MONKEY',cost:250,range:4.5,damage:1,cooldown:1.15,speed:7,color:0x61dff5},
-{id:'wizard',name:'WIZARD MONKEY',cost:450,range:5.5,damage:2,cooldown:.95,speed:8,color:0x8e52d8},
-{id:'sniper',name:'SNIPER MONKEY',cost:350,range:13,damage:2,cooldown:1.65,speed:25,color:0x54734d},
-{id:'bomb',name:'BOMB MONKEY',cost:400,range:5.4,damage:2,cooldown:1.45,speed:6.5,color:0xd44939},
-{id:'glue',name:'GLUE MONKEY',cost:175,range:4.9,damage:1,cooldown:1.05,speed:9,color:0x55b84b},
-{id:'electric',name:'ELECTRIC MONKEY',cost:500,range:5.8,damage:1,cooldown:1.15,speed:9,color:0x38bde9},
-{id:'fire',name:'FIRE MONKEY',cost:350,range:5,damage:2,cooldown:.95,speed:8,color:0xf05b32},
-{id:'engineer',name:'ENGINEER MONKEY',cost:300,range:5.5,damage:1,cooldown:.9,speed:11,color:0xe89032},
-{id:'banker',name:'BANKER MONKEY',cost:500,range:0,damage:0,cooldown:99,speed:0,color:0x25466c},
-{id:'tack',name:'TACK SHOOTER MONKEY',cost:325,range:4.5,damage:1,cooldown:1.05,speed:11,color:0xc8443d},
-{id:'super',name:'SUPER MONKEY',cost:1800,range:7.2,damage:3,cooldown:.34,speed:22,color:0xf2c52e},
-{id:'dartling',name:'DARTLING GUNNER',cost:650,range:10.5,damage:2,cooldown:.55,speed:26,color:0x547b55},
-{id:'alchemist',name:'ALCHEMIST MONKEY',cost:550,range:5.2,damage:1,cooldown:1.05,speed:8,color:0x8e5bb5}
+{id:'ninja',name:'NINJA MONKEY',cost:325,range:5.2,damage:1,cooldown:.78,speed:12,color:0x292d38},
+{id:'ice',name:'ICE MONKEY',cost:275,range:4.4,damage:1,cooldown:1.45,speed:8,color:0x61dff5},
+{id:'wizard',name:'WIZARD MONKEY',cost:475,range:5.5,damage:2,cooldown:1.15,speed:9,color:0x8e52d8},
+{id:'sniper',name:'SNIPER MONKEY',cost:525,range:11.5,damage:3,cooldown:1.8,speed:28,color:0x54734d},
+{id:'bomb',name:'BOMB MONKEY',cost:450,range:5.3,damage:3,cooldown:1.6,speed:8,color:0xd44939},
+{id:'glue',name:'GLUE MONKEY',cost:200,range:4.8,damage:1,cooldown:1.3,speed:9.5,color:0x55b84b},
+{id:'electric',name:'ELECTRIC MONKEY',cost:550,range:5.6,damage:1,cooldown:1.4,speed:10,color:0x38bde9},
+{id:'fire',name:'FIRE MONKEY',cost:400,range:5,damage:2,cooldown:1.15,speed:9,color:0xf05b32},
+{id:'engineer',name:'ENGINEER MONKEY',cost:350,range:5.2,damage:1,cooldown:1.2,speed:11,color:0xe89032},
+{id:'banker',name:'BANKER MONKEY',cost:650,range:0,damage:0,cooldown:99,speed:0,color:0x25466c},
+{id:'tack',name:'TACK SHOOTER MONKEY',cost:425,range:4.5,damage:1,cooldown:1.45,speed:12,color:0xc8443d},
+{id:'super',name:'SUPER MONKEY',cost:1800,range:7.5,damage:3,cooldown:.48,speed:23,color:0xf2c52e},
+{id:'dartling',name:'DARTLING GUNNER',cost:750,range:10,damage:1,cooldown:.78,speed:25,color:0x547b55},
+{id:'alchemist',name:'ALCHEMIST MONKEY',cost:600,range:5.2,damage:1,cooldown:1.3,speed:9,color:0x8e5bb5}
 ];
 const SPECIAL_UPGRADES={
 ninja:[['SHADOW STEPS',150],['CLONE ARMY',450],['DRAGON SHURIKEN',900]],
@@ -98,7 +98,7 @@ glue:[['SUPER GLUE',150],['ACID GLUE',400],['GLUE STORM',1000]],
 electric:[['DOUBLE SHOCK',250],['CHAIN LIGHTNING',650],['THUNDER GOD',1800]],
 fire:[['HOT HANDS',150],['FLAME TRAIL',500],['INFERNO',1400]],
 engineer:[['DOUBLE SENTRY',250],['SUPER SENTRY',650],['SENTRY ARMY',1500]],
-banker:[['POCKET CHANGE',200],['INVESTMENT',600],['MONEY EMPIRE',1500]],
+banker:[['POCKET CHANGE',250],['INVESTMENT',650],['MONEY EMPIRE',1400]],
 tack:[['TACK SPRAYER',250],['RING OF TACKS',650],['SUPER MAELSTROM',1600]],
 super:[['SUPER RANGE',500],['LASER VISION',1200],['PLASMA BLAST',3000]],
 dartling:[['HYDRA ROCKETS',450],['LASER CANNON',1000],['RAY OF DOOM',2600]],
@@ -186,21 +186,21 @@ function showUpgradeMenu(m){
   if(m.boomerangLevel===0){
    upgradeButton(panel,'COIN COMBO  $100',.12,0xd6a900,()=>{
     if(cash<100){status('Need $100 for Coin Combo');return;}
-    cash-=100;m.boomerangLevel=1;m.boomerangDamage=2;m.range=5.8;
+    cash-=100;m.boomerangLevel=1;m.boomerangDamage=2;m.range=5.5;
     if(m.heldBoomerang){m.boomerangHand.remove(m.heldBoomerang);m.heldBoomerang=makeBoomerangVisual(1);m.heldBoomerang.scale.setScalar(.34);m.heldBoomerang.position.set(.02,-.025,.10);m.boomerangHand.add(m.heldBoomerang);}
     status('COIN COMBO unlocked!');showUpgradeMenu(m);
    });
   }else if(m.boomerangLevel===1){
    upgradeButton(panel,'TURBO SPIN  $350',.12,0x168fbe,()=>{
     if(cash<350){status('Need $350 for Turbo Spin');return;}
-    cash-=350;m.boomerangLevel=2;m.boomerangSpeed=9.2;m.boomerangCooldown=.70;m.range=6.5;
+    cash-=350;m.boomerangLevel=2;m.boomerangSpeed=8.8;m.boomerangCooldown=.82;m.range=6.1;
     if(m.heldBoomerang){m.boomerangHand.remove(m.heldBoomerang);m.heldBoomerang=makeBoomerangVisual(2);m.heldBoomerang.scale.setScalar(.34);m.heldBoomerang.position.set(.02,-.025,.10);m.boomerangHand.add(m.heldBoomerang);}
     status('TURBO SPIN unlocked!');showUpgradeMenu(m);
    });
   }else if(m.boomerangLevel===2){
    upgradeButton(panel,'8-BIT STORM  $800',.12,0x9c42ca,()=>{
     if(cash<800){status('Need $800 for 8-Bit Boomstorm');return;}
-    cash-=800;m.boomerangLevel=3;m.boomerangDamage=3;m.boomerangSpeed=10.5;m.boomerangCooldown=.52;m.range=7.4;
+    cash-=800;m.boomerangLevel=3;m.boomerangDamage=3;m.boomerangSpeed=9.8;m.boomerangCooldown=.68;m.range=6.8;
     if(m.heldBoomerang){m.boomerangHand.remove(m.heldBoomerang);m.heldBoomerang=makeBoomerangVisual(3);m.heldBoomerang.scale.setScalar(.40);m.heldBoomerang.position.set(.02,-.025,.10);m.boomerangHand.add(m.heldBoomerang);}
     status('8-BIT BOOMSTORM unlocked!');showUpgradeMenu(m);
    });
@@ -427,7 +427,7 @@ function init(){
  addButton('MONKEYS',.15,0x2866c7,showPlaceableMonkeyMenu,mainMenuGroup);
  addButton('START WAVE',-.005,0x19864b,startWave,mainMenuGroup);
  addButton('RESET GAME',-.165,0xb54b43,resetGame,mainMenuGroup);
- monkeyMenuGroup=new THREE.Group();monkeyMenuGroup.scale.setScalar(.42);menuGroup.add(monkeyMenuGroup);buildPlaceableMonkeyMenu();
+ monkeyMenuGroup=new THREE.Group();monkeyMenuGroup.scale.set(.744,.626,1);menuGroup.add(monkeyMenuGroup);buildPlaceableMonkeyMenu();
  const c0=renderer.xr.getController(0),c1=renderer.xr.getController(1);
 [c0,c1].forEach(c=>{
  c.userData.selectHandled=false;
@@ -534,7 +534,7 @@ function boomerangMonkey(x,z){
  const left=arm(-1),right=arm(1);
  const held=makeBoomerangVisual(0);held.scale.setScalar(.34);held.position.set(.02,-.025,.10);right.hand.add(held);
  g.position.set(x,0,z);scene.add(g);
- const m={type:'boomerang',x,z,model:g,body,head,armL:left.pivot,armR:right.pivot,boomerangHand:right.hand,heldBoomerang:held,range:5.2,cool:0,throw:0,phase:monkeys.length*.83,boomerangLevel:0,boomerangDamage:1,boomerangCooldown:.95,boomerangSpeed:7.2};
+ const m={type:'boomerang',x,z,model:g,body,head,armL:left.pivot,armR:right.pivot,boomerangHand:right.hand,heldBoomerang:held,range:5.0,cool:0,throw:0,phase:monkeys.length*.83,boomerangLevel:0,boomerangDamage:1,boomerangCooldown:1.05,boomerangSpeed:7.6};
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});monkeys.push(m);
 }
 function makeBoomerangProjectile(level=0){return makeBoomerangVisual(level);}
@@ -583,7 +583,7 @@ function createSpecialMonkey(type,x,z){
   }
  }
  g.position.set(x,0,z);scene.add(g);
- const m={type,x,z,model:g,body,head,armL,armR,range:def.range,cool:0,throw:0,phase:monkeys.length*.71,damage:def.damage,cooldown:def.cooldown,projectileSpeed:def.speed,upgradeLevel:0,volley:1,pierce:1,splash:0,chain:0,slowFactor:type==='glue'?.42:.65,slowDuration:type==='glue'?2.6:1.6,dotDamage:0,dotDuration:0,incomeAmount:type==='banker'?4:0,incomeInterval:5,incomeClock:5,freezeAll:false,sentryCount:0};
+ const m={type,x,z,model:g,body,head,armL,armR,range:def.range,cool:0,throw:0,phase:monkeys.length*.71,damage:def.damage,cooldown:def.cooldown,projectileSpeed:def.speed,upgradeLevel:0,volley:type==='tack'?3:1,pierce:1,splash:0,chain:0,slowFactor:type==='glue'?.55:.65,slowDuration:type==='glue'?2.1:1.6,dotDamage:0,dotDuration:0,incomeAmount:type==='banker'?5:0,incomeInterval:6,incomeClock:6,freezeAll:false,sentryCount:0};
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});monkeys.push(m);return m;
 }
 function makeSpecialProjectile(type){
@@ -625,20 +625,20 @@ function makeSpecialProjectile(type){
 function applySpecialUpgrade(m){
  const n=++m.upgradeLevel;
  switch(m.type){
- case 'ninja':if(n===1){m.cooldown*=.72;m.range+=.8;}if(n===2)m.volley=2;if(n===3){m.damage=3;m.projectileSpeed+=3;m.dotDamage=.45;m.dotDuration=2.5;}break;
- case 'ice':if(n===1){m.slowFactor=.28;m.slowDuration=3.2;}if(n===2)m.splash=1.7;if(n===3){m.freezeAll=true;m.freezeDuration=2.2;m.damage=2;}break;
- case 'wizard':if(n===1)m.chain=2;if(n===2){m.splash=2;m.damage=3;}if(n===3){m.splash=2.8;m.damage=5;m.chain=3;}break;
- case 'sniper':if(n===1)m.pierce=3;if(n===2)m.cooldown*=.58;if(n===3){m.damage=7;m.pierce=6;m.projectileSpeed=34;}break;
- case 'bomb':if(n===1){m.splash=1.55;m.damage=3;}if(n===2){m.volley=3;m.splash=1.8;}if(n===3){m.splash=3.2;m.damage=6;}break;
- case 'glue':if(n===1){m.slowFactor=.32;m.slowDuration=3.8;}if(n===2){m.dotDamage=.7;m.dotDuration=4;}if(n===3){m.splash=2.5;m.slowDuration=5.5;m.dotDamage=1.2;}break;
- case 'electric':if(n===1)m.chain=2;if(n===2){m.chain=6;m.damage=2;}if(n===3){m.chain=12;m.damage=4;m.range+=1.5;}break;
- case 'fire':if(n===1)m.cooldown*=.68;if(n===2){m.splash=1.7;m.dotDamage=.6;m.dotDuration=2.5;}if(n===3){m.splash=3.1;m.damage=5;m.dotDamage=1.4;m.dotDuration=4;}break;
- case 'engineer':if(n===1){m.sentryCount=2;m.volley=2;}if(n===2){m.damage=2;m.cooldown*=.62;m.sentryCount=3;}if(n===3){m.damage=3;m.cooldown*=.72;m.sentryCount=5;m.range+=2;}break;
- case 'banker':if(n===1)m.incomeAmount=8;if(n===2){m.incomeAmount=14;m.incomeInterval=4;}if(n===3){m.incomeAmount=28;m.incomeInterval=3;}break;
- case 'tack':if(n===1)m.volley=3;if(n===2){m.volley=5;m.cooldown*=.86;}if(n===3){m.volley=8;m.damage=2;m.splash=.65;}break;
- case 'super':if(n===1)m.range+=1.2;if(n===2)m.damage=4;if(n===3){m.damage=6;m.cooldown*=.78;m.range+=1;}break;
- case 'dartling':if(n===1)m.cooldown*=.78;if(n===2)m.volley=2;if(n===3){m.damage=5;m.range+=2;m.projectileSpeed=32;}break;
- case 'alchemist':if(n===1)m.splash=1.25;if(n===2){m.dotDamage=.75;m.dotDuration=3;}if(n===3){m.splash=2.2;m.chain=2;m.damage=2;m.dotDamage=1.25;m.dotDuration=4;}break;
+ case 'ninja':if(n===1){m.cooldown*=.86;m.range+=.5;}if(n===2)m.volley=2;if(n===3){m.damage=2;m.projectileSpeed+=2;m.dotDamage=.35;m.dotDuration=2.2;}break;
+ case 'ice':if(n===1){m.slowFactor=.42;m.slowDuration=2.8;}if(n===2)m.splash=1.25;if(n===3){m.freezeAll=true;m.freezeDuration=1.6;m.damage=2;}break;
+ case 'wizard':if(n===1)m.chain=2;if(n===2){m.splash=1.5;m.damage=3;}if(n===3){m.splash=2.1;m.damage=4;m.chain=3;}break;
+ case 'sniper':if(n===1)m.pierce=2;if(n===2)m.cooldown*=.82;if(n===3){m.damage=5;m.pierce=4;m.projectileSpeed=32;}break;
+ case 'bomb':if(n===1){m.splash=1.25;m.damage=3;}if(n===2){m.volley=2;m.splash=1.5;}if(n===3){m.splash=2.4;m.damage=4;}break;
+ case 'glue':if(n===1){m.slowFactor=.35;m.slowDuration=3.4;}if(n===2){m.dotDamage=.5;m.dotDuration=3.5;}if(n===3){m.splash=1.7;m.slowDuration=4.5;m.dotDamage=.8;}break;
+ case 'electric':if(n===1)m.chain=2;if(n===2){m.chain=4;m.damage=2;}if(n===3){m.chain=6;m.damage=3;m.range+=.8;}break;
+ case 'fire':if(n===1)m.cooldown*=.84;if(n===2){m.splash=1.25;m.dotDamage=.45;m.dotDuration=2.2;}if(n===3){m.splash=2.1;m.damage=3;m.dotDamage=.8;m.dotDuration=3;}break;
+ case 'engineer':if(n===1){m.sentryCount=2;m.volley=2;}if(n===2){m.damage=2;m.cooldown*=.82;m.sentryCount=3;}if(n===3){m.damage=2;m.cooldown*=.86;m.sentryCount=4;m.range+=1;}break;
+ case 'banker':if(n===1)m.incomeAmount=7;if(n===2){m.incomeAmount=10;m.incomeInterval=5.5;}if(n===3){m.incomeAmount=16;m.incomeInterval=5;}break;
+ case 'tack':if(n===1)m.volley=3;if(n===2){m.volley=4;m.cooldown*=.9;}if(n===3){m.volley=6;m.damage=2;m.splash=.5;}break;
+ case 'super':if(n===1)m.range+=.8;if(n===2)m.damage=4;if(n===3){m.damage=5;m.cooldown*=.88;m.range+=.6;}break;
+ case 'dartling':if(n===1)m.cooldown*=.88;if(n===2)m.volley=2;if(n===3){m.damage=3;m.range+=1;m.projectileSpeed=30;}break;
+ case 'alchemist':if(n===1)m.splash=1.0;if(n===2){m.dotDamage=.5;m.dotDuration=2.8;}if(n===3){m.splash=1.6;m.chain=1;m.damage=2;m.dotDamage=.8;m.dotDuration=3.2;}break;
  }
  if(m.type==='engineer'){if(m.turretGroup)m.model.remove(m.turretGroup);m.turretGroup=new THREE.Group();m.model.add(m.turretGroup);for(let i=0;i<m.sentryCount;i++){const x=(i-(m.sentryCount-1)/2)*.23;const base=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.12,8),new THREE.MeshStandardMaterial({color:0x4e5458}));base.position.set(x,.22,-.23);m.turretGroup.add(base);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.28,7),new THREE.MeshStandardMaterial({color:0xb6c1c8,metalness:.45}));barrel.rotation.x=Math.PI/2;barrel.position.set(x,.31,-.32);m.turretGroup.add(barrel);}}
 }
@@ -808,7 +808,7 @@ function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(ren
    d.position.set(m.x,m.spike?1.30:.88,m.z+.02);
    const direction=target.position.clone().sub(d.position).normalize();d.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);
    scene.add(d);d.traverse(o=>{if(o.isMesh)o.castShadow=true;});darts.push({mesh:d,target,speed:m.spike?(m.ultra?7.5:6.5):9,damage:m.damage});
-   m.throw=.30;m.cool=m.spike?.95:.65;
+   m.throw=.30;m.cool=m.spike?1.0:.72;
   }else{
    const count=m.volley||1;
    for(let shot=0;shot<count;shot++){
