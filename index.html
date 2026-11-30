@@ -176,6 +176,16 @@ function modelTexture(kind,color){
  MODEL_TEXTURE_CACHE.set(key,tex);return tex;
 }
 function texturedMaterial(color,kind='fabric',options={}){
+ // Monkey fur and clothing use clean solid colors; avoid the procedural speckle/weave maps
+ // that made their large surfaces look grainy at normal VR viewing distance.
+ if(kind==='fur'||kind==='fabric'){
+  return new THREE.MeshStandardMaterial({
+   color,
+   roughness:kind==='fur'?.94:.82,
+   metalness:0,
+   ...options
+  });
+ }
  return new THREE.MeshStandardMaterial({color:0xffffff,map:modelTexture(kind,color),roughness:kind==='metal'?.34:kind==='rubber'?.24:.78,...options});
 }
 function labelTex(t){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='white';let size=44;x.font='bold '+size+'px Arial';while(x.measureText(t).width>480&&size>20){size-=2;x.font='bold '+size+'px Arial';}x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,64);return new THREE.CanvasTexture(c);}
