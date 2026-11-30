@@ -225,7 +225,10 @@ function chooseTower(tower){
  if(gameOver){status('Game over - reset first');return;}
  if(cash<tower.cost){status('Need '+String.fromCharCode(36)+tower.cost+' for '+tower.name);return;}
  placingType=tower.id;placing=true;
- showMainMonkeyMenu();
+ // Keep the shop open so tower selection does not make the wrist menu vanish.
+ if(mainMenuGroup)mainMenuGroup.visible=false;
+ if(monkeyMenuGroup)monkeyMenuGroup.visible=true;
+ towerScrollLatched=false;
  status(tower.name+' selected - aim at grass and trigger ('+String.fromCharCode(36)+tower.cost+')');
 }
 function scrollTowerMenu(amount){
@@ -235,6 +238,9 @@ function scrollTowerMenu(amount){
  if(next===towerMenuScroll)return;
  towerMenuScroll=next;
  updateTowerMenuDisplay();
+ // Reassert the active panel state after updating the scrolling rows.
+ monkeyMenuGroup.visible=true;
+ if(mainMenuGroup)mainMenuGroup.visible=false;
 }
 function compactTowerLabel(text){
  const c=document.createElement('canvas');c.width=512;c.height=128;
@@ -413,7 +419,7 @@ function init(){
  addButton('MONKEYS',.15,0x2866c7,showPlaceableMonkeyMenu,mainMenuGroup);
  addButton('START WAVE',-.005,0x19864b,startWave,mainMenuGroup);
  addButton('RESET GAME',-.165,0xb54b43,resetGame,mainMenuGroup);
- monkeyMenuGroup=new THREE.Group();monkeyMenuGroup.scale.setScalar(.42);menuGroup.add(monkeyMenuGroup);buildPlaceableMonkeyMenu();
+ monkeyMenuGroup=new THREE.Group();monkeyMenuGroup.scale.setScalar(.36);menuGroup.add(monkeyMenuGroup);buildPlaceableMonkeyMenu();
  const c0=renderer.xr.getController(0),c1=renderer.xr.getController(1);
 [c0,c1].forEach(c=>{
  c.userData.selectHandled=false;
