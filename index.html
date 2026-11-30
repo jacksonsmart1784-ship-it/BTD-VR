@@ -589,7 +589,7 @@ function createSpecialMonkey(type,x,z){
 function makeSpecialProjectile(type){
  const colors={ninja:0xcdd5e2,ice:0x9df5ff,wizard:0xaa57f1,sniper:0xd6dfe8,bomb:0x343942,glue:0x87e24c,electric:0xffef69,fire:0xff6725,engineer:0xe5a94e,tack:0xffdd48,super:0xffe36e,dartling:0xb4c7b5,alchemist:0x7ce2b3};
  const color=colors[type]||0xffffff;
- const mat=new THREE.MeshStandardMaterial({color,metalness:type==='sniper'||type==='dartling'?.45:.12,roughness:.32,emissive:type==='wizard'?0x5511aa:type==='electric'?0x9d8512:type==='fire'?0x9b2300:type==='super'?0x997018:0x000000,emissiveIntensity:.3});
+ const mat=new THREE.MeshStandardMaterial({color,metalness:(type==='sniper'||type==='dartling')?0.45:0.12,roughness:.32,emissive:type==='wizard'?0x5511aa:type==='electric'?0x9d8512:type==='fire'?0x9b2300:type==='super'?0x997018:0x000000,emissiveIntensity:.3});
  const group=new THREE.Group();
  if(type==='ninja'){
   const shape=new THREE.Shape();shape.moveTo(0,.19);shape.lineTo(.05,.055);shape.lineTo(.19,0);shape.lineTo(.05,-.055);shape.lineTo(0,-.19);shape.lineTo(-.05,-.055);shape.lineTo(-.19,0);shape.lineTo(-.05,.055);shape.closePath();
@@ -648,6 +648,7 @@ function applySpecialImpact(d){
  if(!target||target.userData.popped||target.userData.escaped)return;
  const now=clock.elapsedTime,type=d.effect;
  damageBalloon(target,d.damage||0);
+ if(target.userData.popped)return;
  if(type==='ice'){
   target.userData.slowUntil=Math.max(target.userData.slowUntil||0,now+(d.slowDuration||1.5));
   target.userData.slowFactor=typeof d.slowFactor==='number'?d.slowFactor:.6;
