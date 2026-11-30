@@ -191,8 +191,8 @@ function texturedMaterial(color,kind='fabric',options={}){
 function labelTex(t){
  const c=document.createElement('canvas');c.width=768;c.height=128;
  const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.fillStyle='#ffffff';
- let size=54;x.font='700 '+size+'px "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif';
- while(x.measureText(t).width>730&&size>22){size-=2;x.font='700 '+size+'px "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif';}
+ let size=54;x.font='bold '+size+'px Arial';
+ while(x.measureText(t).width>730&&size>22){size-=2;x.font='bold '+size+'px Arial';}
  x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(0,0,0,.42)';x.shadowBlur=3;x.shadowOffsetY=2;
  x.fillText(t,384,64,730);
  const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
@@ -758,8 +758,8 @@ function scrollTowerMenu(amount){
 function compactTowerLabel(text){
  const c=document.createElement('canvas');c.width=768;c.height=128;
  const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
- x.fillStyle='white';let size=34;x.font='700 '+size+'px "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif';
- while(x.measureText(text).width>720&&size>18){size-=1;x.font='700 '+size+'px "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif';}
+ x.fillStyle='white';let size=34;x.font='bold '+size+'px Arial';
+ while(x.measureText(text).width>720&&size>18){size-=1;x.font='bold '+size+'px Arial';}
  x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=2;x.fillText(text,384,64,720);
  const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
 }
@@ -1048,6 +1048,98 @@ function addMonkeyLegs(group,fur,cloth){
  }
  return legs;
 }
+function applyRoundMonkeySilhouette(m){
+ if(!m||!m.model)return;
+ const shapes={
+  dart:{body:[1.18,1.16,1.15],head:1.13},
+  boomerang:{body:[1.24,1.08,1.12],head:1.08},
+  ninja:{body:[1.06,1.10,1.08],head:1.12},
+  ice:{body:[1.30,1.14,1.24],head:1.10},
+  wizard:{body:[1.18,1.24,1.15],head:1.10},
+  sniper:{body:[1.17,1.10,1.18],head:1.13},
+  bomb:{body:[1.30,1.15,1.24],head:1.08},
+  glue:{body:[1.34,1.10,1.22],head:1.08},
+  electric:{body:[1.18,1.18,1.17],head:1.10},
+  fire:{body:[1.18,1.22,1.16],head:1.10},
+  engineer:{body:[1.24,1.15,1.16],head:1.10},
+  banker:{body:[1.22,1.12,1.13],head:1.09},
+  tack:{body:[1.20,1.13,1.20],head:1.09},
+  super:{body:[1.20,1.20,1.16],head:1.11},
+  dartling:{body:[1.22,1.12,1.22],head:1.08},
+  alchemist:{body:[1.28,1.13,1.19],head:1.09},
+  druid:{body:[1.20,1.24,1.16],head:1.10},
+  mortar:{body:[1.28,1.12,1.22],head:1.08},
+  ace:{body:[1,1,1],head:1},
+  beast:{body:[1.23,1.20,1.16],head:1.10},
+  crystal:{body:[1.22,1.16,1.17],head:1.10},
+  cannon:{body:[1.30,1.12,1.23],head:1.08}
+ };
+ const profile=shapes[m.type]||{body:[1.18,1.15,1.14],head:1.1};
+ if(m.body)m.body.scale.multiply(new THREE.Vector3(...profile.body));
+ if(m.head)m.head.scale.multiplyScalar(profile.head);
+ const def=PLACEABLE_TOWERS.find(t=>t.id===m.type);
+ const baseColor=def?def.color:0x8b542b;
+ const color=new THREE.Color(baseColor);
+ const soft=new THREE.MeshStandardMaterial({color,roughness:.52,metalness:.10});
+ const light=new THREE.MeshStandardMaterial({color:color.clone().lerp(new THREE.Color(0xffffff),.34),roughness:.40,metalness:.12});
+ const dark=new THREE.MeshStandardMaterial({color:color.clone().multiplyScalar(.55),roughness:.58,metalness:.12});
+ const target=m.type==='ace'&&m.plane?m.plane:m.model;
+ const add=(geo,material,pos,scale=[1,1,1],rot=[0,0,0])=>{
+  const o=new THREE.Mesh(geo,material);o.position.set(...pos);o.scale.set(...scale);o.rotation.set(...rot);
+  o.castShadow=true;o.receiveShadow=true;target.add(o);return o;
+ };
+ const puff=(x,y,z,r=.085,material=soft,scale=[1,1,1])=>add(new THREE.SphereGeometry(r,18,14),material,[x,y,z],scale);
+ const cuff=(x,y,z,r=.07,len=.16,material=light)=>add(new THREE.CapsuleGeometry(r,len,5,12),material,[x,y,z]);
+ const loop=(x,y,z,r=.14,material=light)=>add(new THREE.TorusGeometry(r,.022,10,24),material,[x,y,z],[1,1,1],[Math.PI/2,0,0]);
+ // Give each tower a recognizable, rounded character silhouette.
+ switch(m.type){
+ case 'dart':
+  puff(-.22,.61,.16,.095,light,[1.2,.9,.85]);puff(.22,.61,.16,.095,soft,[1.2,.9,.85]);puff(0,.47,.20,.105,dark,[1.35,.8,.65]);break;
+ case 'boomerang':
+  cuff(-.27,.66,.08,.075,.22,light);cuff(.27,.66,.08,.075,.22,soft);loop(0,.50,-.24,.16,light);break;
+ case 'ninja':
+  puff(-.22,.85,.06,.095,dark,[1.2,.8,.7]);puff(.22,.85,.06,.095,dark,[1.2,.8,.7]);cuff(0,.70,.215,.055,.24,light);break;
+ case 'ice':
+  puff(-.27,.61,.05,.13,light,[1,1.15,.9]);puff(.27,.61,.05,.13,soft,[1,1.15,.9]);loop(0,.56,-.13,.22,light);break;
+ case 'wizard':
+  puff(-.23,.60,-.02,.105,soft,[1,1.15,.9]);puff(.23,.60,-.02,.105,light,[1,1.15,.9]);puff(0,.98,-.06,.075,light);break;
+ case 'sniper':
+  puff(0,.99,-.03,.19,dark,[1.25,.63,1]);puff(-.24,.57,.12,.085,soft);puff(.24,.57,.12,.085,light);break;
+ case 'bomb':
+  puff(0,.48,-.29,.17,dark,[1.2,1,.8]);puff(-.23,.65,.11,.085,light);puff(.23,.65,.11,.085,soft);cuff(0,.76,-.28,.035,.13,light);break;
+ case 'glue':
+  puff(-.23,.57,-.24,.14,soft,[.9,1.15,.9]);puff(.23,.57,-.24,.14,light,[.9,1.15,.9]);puff(0,.49,.16,.11,dark,[1.3,.8,.8]);break;
+ case 'electric':
+  loop(0,.70,-.15,.22,light);puff(-.24,.70,.10,.075,soft);puff(.24,.70,.10,.075,light);puff(0,.98,-.06,.085,light);break;
+ case 'fire':
+  puff(-.23,.65,.10,.10,dark,[.8,1.2,.8]);puff(.23,.65,.10,.10,soft,[.8,1.2,.8]);puff(0,.96,.08,.11,light,[.85,1.3,.85]);break;
+ case 'engineer':
+  puff(-.25,.62,-.03,.105,light);puff(.25,.62,-.03,.105,soft);puff(0,.45,-.25,.12,dark,[1.25,.8,.8]);loop(0,.92,-.05,.13,light);break;
+ case 'banker':
+  puff(-.22,.60,.11,.10,light,[1,.8,.6]);puff(.22,.60,.11,.10,soft,[1,.8,.6]);puff(0,.45,-.23,.12,dark,[1.2,.9,.7]);break;
+ case 'tack':
+  puff(-.25,.64,.10,.085,light);puff(.25,.64,.10,.085,soft);loop(0,.55,-.14,.20,light);break;
+ case 'super':
+  puff(-.24,.62,.14,.115,light,[1.1,1,.9]);puff(.24,.62,.14,.115,soft,[1.1,1,.9]);puff(0,.91,.18,.095,light);break;
+ case 'dartling':
+  puff(-.22,.57,-.24,.11,dark,[.9,1.15,.9]);puff(.22,.57,-.24,.11,dark,[.9,1.15,.9]);cuff(-.18,.70,.22,.05,.22,light);cuff(.18,.70,.22,.05,.22,soft);break;
+ case 'alchemist':
+  puff(-.23,.55,-.27,.11,light,[.85,1.15,.85]);puff(.23,.55,-.27,.11,soft,[.85,1.15,.85]);puff(0,.88,-.18,.085,light);break;
+ case 'druid':
+  puff(-.25,.64,.02,.13,soft,[.85,1.2,.8]);puff(.25,.64,.02,.13,light,[.85,1.2,.8]);loop(0,.55,-.12,.21,soft);break;
+ case 'mortar':
+  puff(-.23,.57,-.25,.13,dark,[.95,1.1,.9]);puff(.23,.57,-.25,.13,dark,[.95,1.1,.9]);cuff(0,.77,.18,.07,.25,light);break;
+ case 'ace':
+  puff(0,.03,-.18,.13,light,[.85,.65,1.8]);puff(-.48,.02,.02,.11,soft,[1.4,.7,.9]);puff(.48,.02,.02,.11,soft,[1.4,.7,.9]);break;
+ case 'beast':
+  puff(-.27,.67,.05,.12,light,[.85,1.2,.9]);puff(.27,.67,.05,.12,soft,[.85,1.2,.9]);puff(0,.94,.12,.10,light);break;
+ case 'crystal':
+  puff(-.23,.67,.08,.11,light,[.85,1.1,.85]);puff(.23,.67,.08,.11,soft,[.85,1.1,.85]);puff(0,.93,-.08,.10,light);break;
+ case 'cannon':
+  puff(-.25,.60,-.20,.14,dark,[.9,1.1,.9]);puff(.25,.60,-.20,.14,dark,[.9,1.1,.9]);loop(0,.74,.16,.13,light);break;
+ }
+ m.model.userData.roundedTowerSilhouette=m.type;
+}
 function monkey(x,z){
  const g=new THREE.Group(),brown=texturedMaterial(0x8b542b,'fur'),tan=texturedMaterial(0xf0c58c,'fur');
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,.25,24),texturedMaterial(0x9b5c28,'leather',{roughness:.75}));base.position.y=.13;g.add(base);addTowerPedestal(g,0xe1ba69);
@@ -1064,6 +1156,7 @@ function monkey(x,z){
  const armL=makeArm(-1),armR=makeArm(1),tail=addMonkeyTail(g,0x8b542b);
  g.position.set(x,0,z);scene.add(g);
  const m={type:'dart',x,z,model:g,body,head,armL,armR,tail,legs:g.children.find(o=>o!==body&&o.type==='Group'),pathLevels:[0,0,0],chosenPath:null,dartCooldown:.72,range:4.5,cool:0,throw:0,phase:monkeys.length*.83,sharp:false,spike:false,ultra:false,damage:1,catapult:null,catapultArm:null};
+ applyRoundMonkeySilhouette(m);
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});
  monkeys.push(m);
 }
@@ -1115,6 +1208,7 @@ function boomerangMonkey(x,z){
  const held=makeBoomerangVisual(0);held.scale.setScalar(.34);held.position.set(.02,-.025,.10);right.hand.add(held);
  g.position.set(x,0,z);scene.add(g);
  const m={type:'boomerang',x,z,model:g,body,head,armL:left.pivot,armR:right.pivot,tail,pathLevels:[0,0,0],chosenPath:null,boomerangHand:right.hand,heldBoomerang:held,range:5.0,cool:0,throw:0,phase:monkeys.length*.83,boomerangLevel:0,boomerangDamage:1,boomerangCooldown:1.05,boomerangSpeed:7.6};
+ applyRoundMonkeySilhouette(m);
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});monkeys.push(m);
 }
 function makeBoomerangProjectile(level=0){return makeBoomerangVisual(level);}
@@ -1198,6 +1292,7 @@ function createSpecialMonkey(type,x,z){
  }
  g.position.set(x,0,z);scene.add(g);
  const m={type,x,z,model:g,body,head,armL,armR,tail,legs:g.children.find(o=>o!==body&&o.type==='Group'),pathLevels:[0,0,0],chosenPath:null,plane:acePlane,wingmen:[],barrelRig,companion:g.userData.beastPet||null,range:def.range,cool:0,throw:0,phase:monkeys.length*.71,damage:def.damage,cooldown:def.cooldown,projectileSpeed:def.speed,upgradeLevel:0,volley:type==='tack'?2:1,pierce:1,splash:0,chain:0,slowFactor:type==='glue'?.55:.65,slowDuration:type==='glue'?2.1:1.6,dotDamage:0,dotDuration:0,incomeAmount:type==='banker'?5:0,incomeInterval:6,incomeClock:6,freezeAll:false,sentryCount:0};
+ applyRoundMonkeySilhouette(m);
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});monkeys.push(m);return m;
 }
 function makeSpecialProjectile(type){
