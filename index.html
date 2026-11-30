@@ -503,11 +503,11 @@ function buildMapMenu(){
  while(mapMenuGroup.children.length)mapMenuGroup.remove(mapMenuGroup.children[0]);
  const bg=new THREE.Mesh(new THREE.BoxGeometry(.78,.99,.045),new THREE.MeshStandardMaterial({color:0x101f35,roughness:.72}));mapMenuGroup.add(bg);
  const title=new THREE.Mesh(new THREE.PlaneGeometry(.64,.09),new THREE.MeshBasicMaterial({map:labelTex('SELECT YOUR MAP'),transparent:true,depthWrite:false}));title.position.set(-.02,.425,.04);mapMenuGroup.add(title);
- MAPS.forEach((map,i)=>addMapMenuButton(map.name,.265-i*.14,[0x308a55,0xb27a3f,0x478fb2,0x9b4a43][i],()=>{if(selectMap(i)){mapMenuGroup.visible=false;showMainMonkeyMenu();}}));
+ MAPS.forEach((map,i)=>addMapMenuButton((i===selectedMapIndex?'✓ ':'')+map.name,.265-i*.14,[0x308a55,0xb27a3f,0x478fb2,0x9b4a43][i],()=>{if(selectMap(i)){mapMenuGroup.visible=false;showMainMonkeyMenu();}}));
  addMapMenuButton('BACK',-.365,0x555f70,()=>{mapMenuGroup.visible=false;showMainMonkeyMenu();});
  mapMenuGroup.visible=false;
 }
-function showMapMenu(){if(monkeyMenuGroup)monkeyMenuGroup.visible=false;if(mainMenuGroup)mainMenuGroup.visible=false;if(mapMenuGroup)mapMenuGroup.visible=true;status('SELECT A MAP');}
+function showMapMenu(){buildMapMenu();if(monkeyMenuGroup)monkeyMenuGroup.visible=false;if(mainMenuGroup)mainMenuGroup.visible=false;if(mapMenuGroup)mapMenuGroup.visible=true;status('SELECT A MAP');}
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd7ff);scene.fog=new THREE.Fog(0x9bd7ff,20,48);
  camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,70);
@@ -521,7 +521,7 @@ function init(){
  const mainBg=new THREE.Mesh(new THREE.BoxGeometry(.60,.68,.04),new THREE.MeshStandardMaterial({color:0x101f35,roughness:.7,metalness:.08}));mainMenuGroup.add(mainBg);
  wristMesh=new THREE.Mesh(new THREE.PlaneGeometry(.48,.13),new THREE.MeshBasicMaterial({map:wristTexture}));wristMesh.position.set(0,.31,.055);menuGroup.add(wristMesh);
  addButton('MONKEY SHOP',.21,0x2866c7,showPlaceableMonkeyMenu,mainMenuGroup);
- mapButtonLabel=addButton('MAPS',.105,0x317f9c,showMapMenu,mainMenuGroup);
+ mapButtonLabel=addButton('MAP: MEADOW',.105,0x317f9c,showMapMenu,mainMenuGroup);
  sandboxButtonLabel=addButton('SANDBOX: OFF',0,0x8a5ac2,toggleSandbox,mainMenuGroup);
  startWaveButtonLabel=addButton('START WAVE',-.105,0x19864b,startWave,mainMenuGroup);
  addButton('RESET GAME',-.21,0xb54b43,resetGame,mainMenuGroup);
@@ -1002,7 +1002,27 @@ function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(ren
   scene.remove(d.mesh);d.dead=true;d.target.userData.hp-=d.damage||1;playSfx('hit',d.owner?.type);
   if(d.target.userData.hp<=0){scene.remove(d.target);d.target.userData.popped=true;cash+=d.target.userData.reward||5;playSfx('pop');status('POP +$'+(d.target.userData.reward||5));}
  }else{const direction=delta.normalize();d.mesh.position.add(direction.multiplyScalar(step));d.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);}
-});darts=darts.filter(d=>!d.dead);balloons=balloons.filter(b=>!b.userData.popped);if(!sandboxMode&&lives<=0){gameOver=true;waveRunning=false;status('YOU LOST — RESET GAME');}if(spawnQueue===0&&balloons.length===0&&waveRunning&&!gameOver){waveRunning=false;cash+=15;status('Wave cleared +$15');}}monkeys.forEach(m=>{const t=clock.elapsedTime+m.phase;m.body.position.y=.48+Math.sin(t*5)*.025;m.head.rotation.y=Math.sin(t*2.2)*.16;m.armL.rotation.z=-.22+Math.sin(t*4)*.12;if(m.throw>0){const flick=Math.sin((m.throw/.30)*Math.PI);m.armR.rotation.z=-.28-flick*1.15;if(m.catapultArm)m.catapultArm.rotation.z=-flick*.95;m.throw=Math.max(0,m.throw-dt);}else{m.armR.rotation.z=-.28+Math.sin(t*4)*.1;if(m.catapultArm)m.catapultArm.rotation.z=Math.sin(t*2.5)*.035;}});monkeys.forEach(m=>{if(m.type==='banker'){m.incomeClock-=dt;if(m.incomeClock<=0){cash+=m.incomeAmount;m.incomeClock=m.incomeInterval;status('BANKER +$'+m.incomeAmount);}}});if(upgradePanel&&camera){const viewer=new THREE.Vector3();camera.getWorldPosition(viewer);upgradePanel.lookAt(viewer);}wristUpdate();renderer.render(scene,camera);}
+});darts=darts.filter(d=>!d.dead);balloons=balloons.filter(b=>!b.userData.popped);if(!sandboxMode&&lives<=0){gameOver=true;waveRunning=false;status('YOU LOST — RESET GAME');}if(spawnQueue===0&&balloons.length===0&&waveRunning&&!gameOver){waveRunning=false;cash+=15;status('Wave cleared +$15');}}monkeys.forEach(m=>{
+ const t=clock.elapsedTime+m.phase;
+ if(m.body.userData.idleBaseY===undefined)m.body.userData.idleBaseY=m.body.position.y;
+ if(m.body.userData.idleBaseScale===undefined)m.body.userData.idleBaseScale=m.body.scale.y;
+ m.body.position.y=m.body.userData.idleBaseY+Math.sin(t*4.2)*.022;
+ m.body.scale.y=m.body.userData.idleBaseScale*(1+Math.sin(t*3.1)*.018);
+ m.body.rotation.z=Math.sin(t*2.1)*.025;
+ m.head.rotation.y=Math.sin(t*2.2)*.18;m.head.rotation.x=Math.sin(t*1.8)*.035;
+ if(m.tail)m.tail.rotation.y=Math.sin(t*3.4)*.34;
+ m.armL.rotation.z=-.22+Math.sin(t*3.7)*.16;
+ if(m.throw>0){
+  const flick=Math.sin((m.throw/.30)*Math.PI);m.armR.rotation.z=-.28-flick*1.15;
+  if(m.catapultArm)m.catapultArm.rotation.z=-flick*.95;
+  m.throw=Math.max(0,m.throw-dt);
+ }else{
+  m.armR.rotation.z=-.28+Math.sin(t*4)*.14;
+  if(m.catapultArm)m.catapultArm.rotation.z=Math.sin(t*2.5)*.035;
+ }
+ m.model.traverse(o=>{if(o.userData.idleSpin)o.rotation.y+=dt*1.8;});
+});
+monkeys.forEach(m=>{if(m.type==='banker'){m.incomeClock-=dt;if(m.incomeClock<=0){cash+=m.incomeAmount;m.incomeClock=m.incomeInterval;status('BANKER +$'+m.incomeAmount);}}});if(upgradePanel&&camera){const viewer=new THREE.Vector3();camera.getWorldPosition(viewer);upgradePanel.lookAt(viewer);}wristUpdate();renderer.render(scene,camera);}
 async function launchVR(){try{if(!navigator.xr){status('This launcher does not expose WebXR. Open in Quest Browser to enter VR.');return;}if(!renderer)init();const supported=await navigator.xr.isSessionSupported('immersive-vr');if(!supported){status('Immersive VR is not supported here. Use Quest Browser.');return;}const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(session);locomotionBaseSpace=renderer.xr.getReferenceSpace();locomotionOffset.set(0,0,0);locomotionYaw=0;gripPrevious.clear();snapTurnLatched=false;applyLocomotionReferenceSpace();btn.style.display='none';exit.style.display='none';const s=renderer.xr.getSession();s.addEventListener('end',()=>{locomotionBaseSpace=null;gripPrevious.clear();snapTurnLatched=false;renderer.setAnimationLoop(()=>render());btn.style.display='block';});status('Hold GRIP and pull to move • Right stick snap turns');}catch(err){status('VR launch needs headset/browser permission: '+(err.message||err));}}
 btn.addEventListener('click',()=>{playSfx('start');launchVR();});
 window.addEventListener('wheel',event=>{
