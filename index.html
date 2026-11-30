@@ -652,9 +652,9 @@ function makeBalloon(){
  const glint=new THREE.Mesh(new THREE.SphereGeometry(.022,12,10),shineMat);
  glint.position.set(-.035,.205,.222);b.add(glint);
  const seamCurve=new THREE.CatmullRomCurve3([
-  new THREE.Vector3(0,-.27,.015),new THREE.Vector3(0,-.17,.165),
-  new THREE.Vector3(0,0,.265),new THREE.Vector3(0,.17,.165),
-  new THREE.Vector3(0,.27,.015)
+  new THREE.Vector3(0,-.27,.10),new THREE.Vector3(0,-.17,.21),
+  new THREE.Vector3(0,0,.25),new THREE.Vector3(0,.17,.21),
+  new THREE.Vector3(0,.27,.10)
  ]);
  b.add(new THREE.Mesh(new THREE.TubeGeometry(seamCurve,28,.004,6,false),seamMat));
  const knot=new THREE.Mesh(new THREE.ConeGeometry(.052,.085,10),new THREE.MeshStandardMaterial({color:tint,roughness:.42}));
