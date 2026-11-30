@@ -583,7 +583,7 @@ function createSpecialMonkey(type,x,z){
   }
  }
  g.position.set(x,0,z);scene.add(g);
- const m={type,x,z,model:g,body,head,armL,armR,range:def.range,cool:0,throw:0,phase:monkeys.length*.71,damage:def.damage,cooldown:def.cooldown,projectileSpeed:def.speed,upgradeLevel:0,volley:type==='tack'?3:1,pierce:1,splash:0,chain:0,slowFactor:type==='glue'?.55:.65,slowDuration:type==='glue'?2.1:1.6,dotDamage:0,dotDuration:0,incomeAmount:type==='banker'?5:0,incomeInterval:6,incomeClock:6,freezeAll:false,sentryCount:0};
+ const m={type,x,z,model:g,body,head,armL,armR,range:def.range,cool:0,throw:0,phase:monkeys.length*.71,damage:def.damage,cooldown:def.cooldown,projectileSpeed:def.speed,upgradeLevel:0,volley:type==='tack'?2:1,pierce:1,splash:0,chain:0,slowFactor:type==='glue'?.55:.65,slowDuration:type==='glue'?2.1:1.6,dotDamage:0,dotDuration:0,incomeAmount:type==='banker'?5:0,incomeInterval:6,incomeClock:6,freezeAll:false,sentryCount:0};
  g.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});monkeys.push(m);return m;
 }
 function makeSpecialProjectile(type){
