@@ -68,7 +68,7 @@ const hide2D=[];
 let renderer,scene,camera,clock,controllers=[],raycaster=new THREE.Raycaster(),ground;
 let cash=250,lives=20,wave=0,placing=false,balloons=[],monkeys=[],darts=[],spawnQueue=0,spawnClock=0,waveRunning=false,gameOver=false;
 let wristCanvas,wristCtx,wristTexture,wristMesh,menuGroup,mainMenuGroup,monkeyMenuGroup;
-let selectedMonkey=null,upgradePanel=null,placingType=null,towerMenuScroll=0,towerScrollLatched=false;
+let selectedMonkey=null,upgradePanel=null,placingType=null,towerMenuScroll=0,towerScrollLatched=false,towerMenuRows=[],towerMenuThumb=null;
 let locomotionBaseSpace=null,locomotionOffset=new THREE.Vector3(),locomotionYaw=0;
 let gripPrevious=new Map(),snapTurnLatched=false;
 const SNAP_TURN_STEP=Math.PI/6,GRIP_MOVE_GAIN=1.15;
@@ -229,45 +229,70 @@ function chooseTower(tower){
  status(tower.name+' selected - aim at grass and trigger ('+String.fromCharCode(36)+tower.cost+')');
 }
 function scrollTowerMenu(amount){
- const maxScroll=Math.max(0,PLACEABLE_TOWERS.length-5);
+ if(!monkeyMenuGroup||!monkeyMenuGroup.visible)return;
+ const maxScroll=Math.max(0,PLACEABLE_TOWERS.length-towerMenuRows.length);
  const next=Math.max(0,Math.min(maxScroll,towerMenuScroll+amount));
  if(next===towerMenuScroll)return;
- towerMenuScroll=next;buildPlaceableMonkeyMenu();
+ towerMenuScroll=next;
+ updateTowerMenuDisplay();
 }
 function compactTowerLabel(text){
  const c=document.createElement('canvas');c.width=512;c.height=128;
- const x=c.getContext('2d');x.fillStyle='white';x.font='bold 36px Arial';
+ const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+ x.fillStyle='white';x.font='bold 31px Arial';
  x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,64,490);
  return new THREE.CanvasTexture(c);
 }
-function addTowerMenuButton(label,y,color,action){
- const b=new THREE.Mesh(new THREE.BoxGeometry(.69,.112,.026),new THREE.MeshStandardMaterial({color,roughness:.68}));
- b.position.set(-.035,y,.045);b.userData.action=action;monkeyMenuGroup.add(b);
- const tx=new THREE.Mesh(new THREE.PlaneGeometry(.665,.09),new THREE.MeshBasicMaterial({map:compactTowerLabel(label),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
- tx.position.set(-.035,y,.064);tx.userData.action=action;monkeyMenuGroup.add(tx);
- addHitTarget(monkeyMenuGroup,.75,.135,-.035,y,.088,action);
+function setTowerMenuRow(row,tower){
+ row.group.visible=!!tower;
+ if(!tower)return;
+ const def=SPECIAL_TOWERS.find(t=>t.id===tower.id);
+ const color=tower.id==='boomerang'?0xd6a900:tower.id==='dart'?0x2866c7:(def?def.color:0x2866c7);
+ row.plate.material.color.setHex(color);
+ if(row.label.material.map)row.label.material.map.dispose();
+ row.label.material.map=compactTowerLabel(tower.name+'  $'+tower.cost);
+ row.label.material.needsUpdate=true;
+ const action=()=>chooseTower(tower);
+ row.plate.userData.action=action;row.label.userData.action=action;row.hit.userData.action=action;
+}
+function updateTowerMenuDisplay(){
+ const maxScroll=Math.max(0,PLACEABLE_TOWERS.length-towerMenuRows.length);
+ towerMenuScroll=Math.max(0,Math.min(maxScroll,towerMenuScroll));
+ towerMenuRows.forEach((row,index)=>setTowerMenuRow(row,PLACEABLE_TOWERS[towerMenuScroll+index]));
+ if(towerMenuThumb){
+  const travel=.47,ratio=maxScroll?towerMenuScroll/maxScroll:0;
+  towerMenuThumb.position.y=.225-ratio*travel;
+ }
+}
+function addTowerMenuRow(y){
+ const rowGroup=new THREE.Group();monkeyMenuGroup.add(rowGroup);
+ const plate=new THREE.Mesh(new THREE.BoxGeometry(.565,.098,.025),new THREE.MeshStandardMaterial({color:0x2866c7,roughness:.7}));
+ plate.position.set(-.025,y,.045);rowGroup.add(plate);
+ const label=new THREE.Mesh(new THREE.PlaneGeometry(.54,.079),new THREE.MeshBasicMaterial({map:null,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+ label.position.set(-.025,y,.064);rowGroup.add(label);
+ const hit=new THREE.Mesh(new THREE.PlaneGeometry(.60,.115),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
+ hit.position.set(-.025,y,.088);hit.renderOrder=1000;rowGroup.add(hit);
+ const row={group:rowGroup,plate,label,hit};towerMenuRows.push(row);
 }
 function buildPlaceableMonkeyMenu(){
  while(monkeyMenuGroup.children.length)monkeyMenuGroup.remove(monkeyMenuGroup.children[0]);
- const visibleCount=5,maxScroll=Math.max(0,PLACEABLE_TOWERS.length-visibleCount);
- towerMenuScroll=Math.max(0,Math.min(maxScroll,towerMenuScroll));
- const bg=new THREE.Mesh(new THREE.BoxGeometry(.91,1.24,.045),new THREE.MeshStandardMaterial({color:0x14243a,roughness:.82}));
+ towerMenuRows=[];
+ towerMenuThumb=null;
+ const bg=new THREE.Mesh(new THREE.BoxGeometry(.78,.99,.045),new THREE.MeshStandardMaterial({color:0x14243a,roughness:.82}));
  monkeyMenuGroup.add(bg);
- const title=new THREE.Mesh(new THREE.PlaneGeometry(.72,.105),new THREE.MeshBasicMaterial({map:labelTex('MONKEY SHOP'),transparent:true,depthWrite:false}));
- title.position.set(-.025,.525,.04);monkeyMenuGroup.add(title);
- const start=towerMenuScroll;
- PLACEABLE_TOWERS.slice(start,start+visibleCount).forEach((tower,index)=>{
-  const def=SPECIAL_TOWERS.find(t=>t.id===tower.id);
-  const color=tower.id==='boomerang'?0xd6a900:tower.id==='dart'?0x2866c7:(def?def.color:0x2866c7);
-  addTowerMenuButton(tower.name+'  $'+tower.cost,.335-index*.15,color,()=>chooseTower(tower));
- });
- const rail=new THREE.Mesh(new THREE.BoxGeometry(.018,.78,.012),new THREE.MeshBasicMaterial({color:0x71849a}));
- rail.position.set(.405,-.005,.045);monkeyMenuGroup.add(rail);
- const thumbTravel=.62,thumbHeight=.25;
- const thumbY=.305-(maxScroll?((towerMenuScroll/maxScroll)*thumbTravel):0);
- const thumb=new THREE.Mesh(new THREE.BoxGeometry(.052,thumbHeight,.022),new THREE.MeshBasicMaterial({color:0x57d9ff}));
- thumb.position.set(.405,thumbY,.064);monkeyMenuGroup.add(thumb);
- addTowerMenuButton('BACK',-.49,0x555f70,()=>{placing=false;placingType=null;showMainMonkeyMenu();});
+ const title=new THREE.Mesh(new THREE.PlaneGeometry(.60,.09),new THREE.MeshBasicMaterial({map:labelTex('MONKEY SHOP'),transparent:true,depthWrite:false}));
+ title.position.set(-.02,.425,.04);monkeyMenuGroup.add(title);
+ [.285,.16,.035,-.09,-.215].forEach(y=>addTowerMenuRow(y));
+ const rail=new THREE.Mesh(new THREE.BoxGeometry(.014,.62,.012),new THREE.MeshBasicMaterial({color:0x71849a}));
+ rail.position.set(.335,-.005,.045);monkeyMenuGroup.add(rail);
+ towerMenuThumb=new THREE.Mesh(new THREE.BoxGeometry(.045,.105,.022),new THREE.MeshBasicMaterial({color:0x57d9ff}));
+ towerMenuThumb.position.set(.335,.225,.064);monkeyMenuGroup.add(towerMenuThumb);
+ const back=new THREE.Mesh(new THREE.Mesh(new THREE.BoxGeometry(.565,.09,.025),new THREE.MeshStandardMaterial({color:0x555f70})).geometry,new THREE.MeshStandardMaterial({color:0x555f70}));
+ back.position.set(-.025,-.395,.045);monkeyMenuGroup.add(back);
+ const backLabel=new THREE.Mesh(new THREE.PlaneGeometry(.54,.072),new THREE.MeshBasicMaterial({map:labelTex('BACK'),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+ backLabel.position.set(-.025,-.395,.064);monkeyMenuGroup.add(backLabel);
+ addHitTarget(monkeyMenuGroup,.60,.105,-.025,-.395,.088,()=>{placing=false;placingType=null;showMainMonkeyMenu();});
+ updateTowerMenuDisplay();
  monkeyMenuGroup.visible=false;
 }
 function applyLocomotionReferenceSpace(){
