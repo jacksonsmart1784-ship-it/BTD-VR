@@ -413,7 +413,7 @@ function init(){
  addButton('MONKEYS',.15,0x2866c7,showPlaceableMonkeyMenu,mainMenuGroup);
  addButton('START WAVE',-.005,0x19864b,startWave,mainMenuGroup);
  addButton('RESET GAME',-.165,0xb54b43,resetGame,mainMenuGroup);
- monkeyMenuGroup=new THREE.Group();menuGroup.add(monkeyMenuGroup);buildPlaceableMonkeyMenu();
+ monkeyMenuGroup=new THREE.Group();monkeyMenuGroup.scale.setScalar(.42);menuGroup.add(monkeyMenuGroup);buildPlaceableMonkeyMenu();
  const c0=renderer.xr.getController(0),c1=renderer.xr.getController(1);
 [c0,c1].forEach(c=>{
  c.userData.selectHandled=false;
