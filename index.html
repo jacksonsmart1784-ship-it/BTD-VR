@@ -215,7 +215,7 @@ function makeSpikeBallProjectile(size=1){
   spike.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
   spikeBall.add(spike);
  });
- spikeBall.scale.setScalar(size);
+ spikeBall.scale.setScalar(size);addProjectileTrail(spikeBall,0xe4e9f0);
  return spikeBall;
 }
 function showUpgradeMenu(m){
@@ -606,7 +606,7 @@ function makeBoomerangVisual(level=0){
  const stripeMat=new THREE.MeshStandardMaterial({color:0xfff2ae,emissive:0xffc846,emissiveIntensity:.25});
  const stripeCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.16,-.075,.052),new THREE.Vector3(-.105,.025,.052),new THREE.Vector3(-.015,.13,.052),new THREE.Vector3(.095,.205,.052),new THREE.Vector3(.19,.10,.052)]);
  const stripe=new THREE.Mesh(new THREE.TubeGeometry(stripeCurve,18,.009,6,false),stripeMat);stripe.rotation.x=-Math.PI/2;spinner.add(stripe);
- root.userData.spin=spinner;return root;
+ root.userData.spin=spinner;addProjectileTrail(root,color);return root;
 }
 function boomerangMonkey(x,z){
  const g=new THREE.Group();
@@ -778,7 +778,7 @@ function applySpecialUpgrade(m){
  if(m.type==='engineer'){if(m.turretGroup)m.model.remove(m.turretGroup);m.turretGroup=new THREE.Group();m.model.add(m.turretGroup);for(let i=0;i<m.sentryCount;i++){const x=(i-(m.sentryCount-1)/2)*.23;const base=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.12,8),new THREE.MeshStandardMaterial({color:0x4e5458}));base.position.set(x,.22,-.23);m.turretGroup.add(base);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.28,7),new THREE.MeshStandardMaterial({color:0xb6c1c8,metalness:.45}));barrel.rotation.x=Math.PI/2;barrel.position.set(x,.31,-.32);m.turretGroup.add(barrel);}}
  addMonkeyUpgradeVisual(m,n);playSfx('upgrade');
 }
-function damageBalloon(b,amount){if(!b||b.userData.popped||b.userData.escaped)return;b.userData.hp-=amount;if(b.userData.hp<=0){scene.remove(b);b.userData.popped=true;cash+=5;status('POP +$5');}}
+function damageBalloon(b,amount){if(!b||b.userData.popped||b.userData.escaped)return;b.userData.hp-=amount;if(b.userData.hp<=0){scene.remove(b);b.userData.popped=true;cash+=b.userData.reward||5;playSfx('pop');status('POP +$'+(b.userData.reward||5));}else playSfx('hit');}
 function applySpecialImpact(d){
  const target=d.target;
  if(!target||target.userData.popped||target.userData.escaped)return;
@@ -820,7 +820,7 @@ function makeDartProjectile(){
  const tip=new THREE.Mesh(new THREE.ConeGeometry(.035,.10,8),tipMat);tip.rotation.x=-Math.PI/2;tip.position.z=-.17;dart.add(tip);
  const finA=new THREE.Mesh(new THREE.BoxGeometry(.075,.012,.065),featherMat);finA.position.z=.105;dart.add(finA);
  const finB=new THREE.Mesh(new THREE.BoxGeometry(.012,.075,.065),featherMat);finB.position.z=.105;dart.add(finB);
- return dart;
+ addProjectileTrail(dart,0xffdc72);return dart;
 }
 const BALLOON_TYPES=[
  {name:'RED',color:0xff3856,hp:1,speed:.000},
@@ -932,6 +932,7 @@ function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(ren
  }
  m.cool-=dt;
  if(m.cool<=0&&target){
+  playSfx('shot',m.type);
   if(m.type==='boomerang'){
    m.model.updateMatrixWorld(true);const launch=new THREE.Vector3();m.boomerangHand.getWorldPosition(launch);
    const d=makeBoomerangProjectile(m.boomerangLevel);d.position.copy(launch);
@@ -956,6 +957,7 @@ function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(ren
   }
  }
 });darts.forEach(d=>{
+ if(d.mesh.userData.trail)d.mesh.userData.trail.scale.setScalar(.82+Math.sin(clock.elapsedTime*18)*.18);
  if(d.type==='special'){
   if(!balloons.includes(d.target)){scene.remove(d.mesh);d.dead=true;return;}
   const delta=d.target.position.clone().sub(d.mesh.position),dist=delta.length(),step=d.speed*dt;
@@ -969,8 +971,8 @@ function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(ren
    else{
     const delta=d.target.position.clone().sub(d.mesh.position),dist=delta.length(),step=d.speed*dt;
     if(dist<=step+.20){
-     d.target.userData.hp-=d.damage;
-     if(d.target.userData.hp<=0&&!d.target.userData.popped){scene.remove(d.target);d.target.userData.popped=true;cash+=5;status('POP +$5');}
+     d.target.userData.hp-=d.damage;playSfx('hit',d.owner?.type);
+     if(d.target.userData.hp<=0&&!d.target.userData.popped){scene.remove(d.target);d.target.userData.popped=true;cash+=d.target.userData.reward||5;playSfx('pop');status('POP +$'+(d.target.userData.reward||5));}
      d.phase='return';
     }else{const direction=delta.normalize();d.mesh.position.add(direction.multiplyScalar(step));d.mesh.rotation.y=Math.atan2(direction.x,direction.z);}
    }
@@ -990,12 +992,12 @@ function render(){const dt=Math.min(clock.getDelta(),.05);updateXRLocomotion(ren
  if(!balloons.includes(d.target)){scene.remove(d.mesh);d.dead=true;return;}
  const delta=d.target.position.clone().sub(d.mesh.position),dist=delta.length(),step=d.speed*dt;
  if(dist<=step+.13){
-  scene.remove(d.mesh);d.dead=true;d.target.userData.hp-=d.damage||1;
-  if(d.target.userData.hp<=0){scene.remove(d.target);d.target.userData.popped=true;cash+=5;status('POP +$5');}
+  scene.remove(d.mesh);d.dead=true;d.target.userData.hp-=d.damage||1;playSfx('hit',d.owner?.type);
+  if(d.target.userData.hp<=0){scene.remove(d.target);d.target.userData.popped=true;cash+=d.target.userData.reward||5;playSfx('pop');status('POP +$'+(d.target.userData.reward||5));}
  }else{const direction=delta.normalize();d.mesh.position.add(direction.multiplyScalar(step));d.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);}
 });darts=darts.filter(d=>!d.dead);balloons=balloons.filter(b=>!b.userData.popped);if(!sandboxMode&&lives<=0){gameOver=true;waveRunning=false;status('YOU LOST — RESET GAME');}if(spawnQueue===0&&balloons.length===0&&waveRunning&&!gameOver){waveRunning=false;cash+=15;status('Wave cleared +$15');}}monkeys.forEach(m=>{const t=clock.elapsedTime+m.phase;m.body.position.y=.48+Math.sin(t*5)*.025;m.head.rotation.y=Math.sin(t*2.2)*.16;m.armL.rotation.z=-.22+Math.sin(t*4)*.12;if(m.throw>0){const flick=Math.sin((m.throw/.30)*Math.PI);m.armR.rotation.z=-.28-flick*1.15;if(m.catapultArm)m.catapultArm.rotation.z=-flick*.95;m.throw=Math.max(0,m.throw-dt);}else{m.armR.rotation.z=-.28+Math.sin(t*4)*.1;if(m.catapultArm)m.catapultArm.rotation.z=Math.sin(t*2.5)*.035;}});monkeys.forEach(m=>{if(m.type==='banker'){m.incomeClock-=dt;if(m.incomeClock<=0){cash+=m.incomeAmount;m.incomeClock=m.incomeInterval;status('BANKER +$'+m.incomeAmount);}}});if(upgradePanel&&camera){const viewer=new THREE.Vector3();camera.getWorldPosition(viewer);upgradePanel.lookAt(viewer);}wristUpdate();renderer.render(scene,camera);}
 async function launchVR(){try{if(!navigator.xr){status('This launcher does not expose WebXR. Open in Quest Browser to enter VR.');return;}if(!renderer)init();const supported=await navigator.xr.isSessionSupported('immersive-vr');if(!supported){status('Immersive VR is not supported here. Use Quest Browser.');return;}const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(session);locomotionBaseSpace=renderer.xr.getReferenceSpace();locomotionOffset.set(0,0,0);locomotionYaw=0;gripPrevious.clear();snapTurnLatched=false;applyLocomotionReferenceSpace();btn.style.display='none';exit.style.display='none';const s=renderer.xr.getSession();s.addEventListener('end',()=>{locomotionBaseSpace=null;gripPrevious.clear();snapTurnLatched=false;renderer.setAnimationLoop(()=>render());btn.style.display='block';});status('Hold GRIP and pull to move • Right stick snap turns');}catch(err){status('VR launch needs headset/browser permission: '+(err.message||err));}}
-btn.addEventListener('click',launchVR);
+btn.addEventListener('click',()=>{playSfx('start');launchVR();});
 window.addEventListener('wheel',event=>{
  if(!monkeyMenuGroup||!monkeyMenuGroup.visible||Math.abs(event.deltaY)<1)return;
  event.preventDefault();scrollTowerMenu(event.deltaY>0?1:-1);
