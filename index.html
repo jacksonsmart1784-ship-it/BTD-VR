@@ -188,7 +188,15 @@ function texturedMaterial(color,kind='fabric',options={}){
  }
  return new THREE.MeshStandardMaterial({color:0xffffff,map:modelTexture(kind,color),roughness:kind==='metal'?.34:kind==='rubber'?.24:.78,...options});
 }
-function labelTex(t){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='white';let size=44;x.font='bold '+size+'px Arial';while(x.measureText(t).width>480&&size>20){size-=2;x.font='bold '+size+'px Arial';}x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,64);return new THREE.CanvasTexture(c);}
+function labelTex(t){
+ const c=document.createElement('canvas');c.width=768;c.height=128;
+ const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.fillStyle='#ffffff';
+ let size=54;x.font='700 '+size+'px Arial';
+ while(x.measureText(t).width>730&&size>22){size-=2;x.font='700 '+size+'px Arial';}
+ x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(0,0,0,.42)';x.shadowBlur=3;x.shadowOffsetY=2;
+ x.fillText(t,384,64,730);
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
+}
 function addHitTarget(group,width,height,x,y,z,action){
  const hit=new THREE.Mesh(
   new THREE.PlaneGeometry(width,height),
@@ -576,48 +584,52 @@ function showUpgradeMenu(m){
  const chosenPath=getChosenUpgradePath(m),names=towerPathNames(m.type);
  const towerDef=PLACEABLE_TOWERS.find(t=>t.id===m.type),towerAccent=m.type==='boomerang'?0xd6a900:(towerDef?.color||0x4d9ddd);
  const panel=new THREE.Group();
- const bg=new THREE.Mesh(roundedMenuGeometry(1.62,1.88,.15,.06),new THREE.MeshStandardMaterial({color:0x101e32,roughness:.54,metalness:.12}));
+ const bg=new THREE.Mesh(roundedMenuGeometry(1.66,1.96,.23,.06),new THREE.MeshStandardMaterial({color:0x101e32,roughness:.52,metalness:.12}));
  panel.add(bg);
  const titleText=(m.type==='dart'&&m.spike?'SPIKE-A-PULT':m.type.toUpperCase())+'  •  UPGRADES';
- const title=new THREE.Mesh(new THREE.PlaneGeometry(1.42,.14),new THREE.MeshBasicMaterial({map:labelTex(titleText),transparent:true,depthWrite:false}));
- title.position.set(0,.77,.075);panel.add(title);
- const subText=chosenPath===null?'CHOOSE ONE PATH  •  MAX 5 TIERS':'PATH LOCKED: '+names[chosenPath];
- const sub=new THREE.Mesh(new THREE.PlaneGeometry(1.34,.075),new THREE.MeshBasicMaterial({map:labelTex(subText),transparent:true,depthWrite:false}));
- sub.position.set(0,.625,.075);panel.add(sub);
- const ys=[.32,-.08,-.48];
+ const title=new THREE.Mesh(new THREE.PlaneGeometry(1.32,.22),new THREE.MeshBasicMaterial({map:labelTex(titleText),transparent:true,depthWrite:false}));
+ title.position.set(0,.79,.075);panel.add(title);
+ const subText=chosenPath===null?'CHOOSE ONE PATH  •  5 TIERS':'PATH LOCKED: '+names[chosenPath];
+ const sub=new THREE.Mesh(new THREE.PlaneGeometry(1.20,.20),new THREE.MeshBasicMaterial({map:labelTex(subText),transparent:true,depthWrite:false}));
+ sub.position.set(0,.57,.075);panel.add(sub);
+ const ys=[.29,-.12,-.53];
  for(let pathIndex=0;pathIndex<3;pathIndex++){
   const level=m.pathLevels[pathIndex],locked=chosenPath!==null&&chosenPath!==pathIndex;
   const next=Math.min(5,level+1),cost=level<5?towerPathCost(m,pathIndex,level):0;
-  const active=!locked&&level<5;
-  const pathColor=TOWER_PATH_COLORS[pathIndex],displayColor=locked?0x344255:pathColor;
-  const card=new THREE.Mesh(roundedMenuGeometry(1.38,.33,.075,.045),new THREE.MeshStandardMaterial({color:locked?0x1b2a3d:0x263951,roughness:.54,metalness:.12}));
+  const pathColor=TOWER_PATH_COLORS[pathIndex],displayColor=locked?0x536174:pathColor;
+  // Pill-shaped upgrade cards with a round path emblem and a separate progress row.
+  const card=new THREE.Mesh(roundedMenuGeometry(1.44,.38,.185,.05),new THREE.MeshStandardMaterial({color:locked?0x1b2a3d:0x263951,roughness:.5,metalness:.12}));
   card.position.set(0,ys[pathIndex],.075);panel.add(card);
-  const accent=new THREE.Mesh(new THREE.TorusGeometry(.075,.009,6,20),new THREE.MeshStandardMaterial({color:locked?0x536174:towerAccent,metalness:.3,roughness:.35}));
-  accent.position.set(-.565,ys[pathIndex],.135);panel.add(accent);
-  const sides=pathIndex===0?24:pathIndex===1?6:4;
-  const badge=new THREE.Mesh(new THREE.CircleGeometry(.058,sides),new THREE.MeshStandardMaterial({color:displayColor,roughness:.42,metalness:.12,emissive:displayColor,emissiveIntensity:locked?.015:.08}));
-  badge.position.set(-.565,ys[pathIndex],.145);if(pathIndex===2)badge.rotation.z=Math.PI/4;panel.add(badge);
-  const titleLabel=locked?names[pathIndex]+'  •  LOCKED':names[pathIndex]+'  •  '+level+'/5';
-  const detailLabel=locked?'ONLY '+names[chosenPath]+' CAN BE UPGRADED':level>=5?'MAX TIER REACHED':(chosenPath===null?'CHOOSE PATH':'NEXT TIER '+next+'/5')+'   •   $'+cost;
-  const nameMesh=new THREE.Mesh(new THREE.PlaneGeometry(.88,.105),new THREE.MeshBasicMaterial({map:labelTex(titleLabel),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
-  nameMesh.position.set(-.015,ys[pathIndex]+.055,.137);panel.add(nameMesh);
-  const detailMesh=new THREE.Mesh(new THREE.PlaneGeometry(.88,.072),new THREE.MeshBasicMaterial({map:labelTex(detailLabel),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
-  detailMesh.position.set(-.015,ys[pathIndex]-.055,.137);panel.add(detailMesh);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.078,.012,8,28),new THREE.MeshStandardMaterial({color:locked?0x536174:towerAccent,metalness:.28,roughness:.34}));
+  ring.position.set(-.575,ys[pathIndex],.14);panel.add(ring);
+  const badge=new THREE.Mesh(new THREE.CircleGeometry(.060,32),new THREE.MeshStandardMaterial({color:displayColor,roughness:.38,metalness:.12,emissive:displayColor,emissiveIntensity:locked?.01:.08}));
+  badge.position.set(-.575,ys[pathIndex],.15);panel.add(badge);
+  const titleLabel=locked?names[pathIndex]+'  •  LOCKED':(pathIndex===chosenPath?names[pathIndex]+'  •  SELECTED':names[pathIndex]);
+  let detailLabel;
+  if(locked)detailLabel='LOCKED  •  ONLY ONE PATH PER MONKEY';
+  else if(level>=5)detailLabel='TIER 5/5  •  MAX UPGRADE';
+  else if(chosenPath===null)detailLabel='CHOOSE THIS PATH  •  $'+cost;
+  else detailLabel='TIER '+next+'/5  •  NEXT UPGRADE $'+cost;
+  const nameMesh=new THREE.Mesh(new THREE.PlaneGeometry(.84,.14),new THREE.MeshBasicMaterial({map:labelTex(titleLabel),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+  nameMesh.position.set(.025,ys[pathIndex]+.075,.145);panel.add(nameMesh);
+  const detailMesh=new THREE.Mesh(new THREE.PlaneGeometry(.84,.14),new THREE.MeshBasicMaterial({map:labelTex(detailLabel),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+  detailMesh.position.set(.025,ys[pathIndex]-.07,.145);panel.add(detailMesh);
   for(let tier=0;tier<5;tier++){
-   const pip=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),new THREE.MeshStandardMaterial({color:tier<level?pathColor:0x526176,roughness:.45,metalness:.08,emissive:tier<level?pathColor:0x000000,emissiveIntensity:tier<level?.12:0}));
-   pip.position.set(.47+tier*.055,ys[pathIndex]-.125,.145);panel.add(pip);
+   const filled=tier<level;
+   const pip=new THREE.Mesh(new THREE.SphereGeometry(.021,12,10),new THREE.MeshStandardMaterial({color:filled?pathColor:0x526176,roughness:.42,metalness:.08,emissive:filled?pathColor:0x000000,emissiveIntensity:filled?.12:0}));
+   pip.position.set(.35+tier*.075,ys[pathIndex]-.164,.15);panel.add(pip);
   }
-  const hit=new THREE.Mesh(new THREE.PlaneGeometry(1.42,.36),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
-  hit.position.set(0,ys[pathIndex],.16);hit.renderOrder=1000;
+  const hit=new THREE.Mesh(new THREE.PlaneGeometry(1.46,.40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
+  hit.position.set(0,ys[pathIndex],.17);hit.renderOrder=1000;
   hit.userData.action=locked?()=>status('Path locked — '+names[chosenPath]+' is this monkey’s only upgrade path'):level>=5?()=>status(names[pathIndex]+' is MAXED'):()=>applyTowerPathUpgrade(m,pathIndex);
   panel.add(hit);
  }
- const close=new THREE.Mesh(roundedMenuGeometry(.78,.13,.06,.04),new THREE.MeshStandardMaterial({color:0x52657d,roughness:.52}));
- close.position.set(0,-.79,.075);panel.add(close);
- const closeLabel=new THREE.Mesh(new THREE.PlaneGeometry(.72,.085),new THREE.MeshBasicMaterial({map:labelTex('CLOSE'),transparent:true,depthWrite:false}));
- closeLabel.position.set(0,-.79,.125);panel.add(closeLabel);
+ const close=new THREE.Mesh(roundedMenuGeometry(.78,.14,.07,.04),new THREE.MeshStandardMaterial({color:0x52657d,roughness:.5}));
+ close.position.set(0,-.84,.075);panel.add(close);
+ const closeLabel=new THREE.Mesh(new THREE.PlaneGeometry(.60,.10),new THREE.MeshBasicMaterial({map:labelTex('CLOSE'),transparent:true,depthWrite:false}));
+ closeLabel.position.set(0,-.84,.125);panel.add(closeLabel);
  const closeHit=new THREE.Mesh(new THREE.PlaneGeometry(.88,.17),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthTest:false,depthWrite:false}));
- closeHit.position.set(0,-.79,.16);closeHit.userData.action=()=>{scene.remove(panel);if(upgradePanel===panel)upgradePanel=null;selectedMonkey=null;};panel.add(closeHit);
+ closeHit.position.set(0,-.84,.16);closeHit.userData.action=()=>{scene.remove(panel);if(upgradePanel===panel)upgradePanel=null;selectedMonkey=null;};panel.add(closeHit);
  panel.position.set(m.x,1.73,m.z+.50);if(camera)panel.lookAt(camera.position);scene.add(panel);upgradePanel=panel;
 }
 function updateModeButtonLabels(){
