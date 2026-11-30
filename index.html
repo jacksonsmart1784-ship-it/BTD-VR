@@ -256,7 +256,7 @@ function updateXRLocomotion(frame,dt){
    const headBase=new THREE.Vector3(p.x,p.y,p.z);
    const headInPlayerSpace=headBase.clone().sub(locomotionOffset).applyAxisAngle(new THREE.Vector3(0,1,0),-locomotionYaw);
    // Positive stick turns the view to the right; rotate the reference frame oppositely.
-   locomotionYaw+=rightStickX>0?-SNAP_TURN_STEP:SNAP_TURN_STEP;
+   locomotionYaw+=rightStickX>0?SNAP_TURN_STEP:-SNAP_TURN_STEP;
    const rotatedHead=headInPlayerSpace.applyAxisAngle(new THREE.Vector3(0,1,0),locomotionYaw);
    locomotionOffset.copy(headBase).sub(rotatedHead);locomotionOffset.y=0;
    applyLocomotionReferenceSpace();
