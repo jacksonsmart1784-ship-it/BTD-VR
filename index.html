@@ -49,6 +49,25 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#53c94e;fon
 #vrCanvas{position:fixed;inset:0;width:100vw;height:100vh;z-index:8;display:block;background:#101b2a}
 @media(max-width:560px){.splash-content{gap:9px;padding:14px;border-radius:24px}.splash-logo{font-size:clamp(54px,17vw,88px)}.splash-logo .btd,.splash-logo .vr{border-width:4px;padding:7px 12px 11px}.cast span{border-width:3px}.b5,.b6{top:5%}.start-hint{max-width:245px}}
 @media(max-height:560px){.splash-content{gap:5px;padding:10px}.splash-kicker{font-size:10px}.splash-logo{font-size:clamp(46px,11vh,82px)}.cast{min-height:55px}.cast span{width:55px}.splash-tagline{font-size:13px}.start-pill{padding:9px 28px;font-size:20px}.start-hint{font-size:10px}}
+
+/* BTD-VR interface polish */
+html,body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#vrBtn{transition:filter .22s ease,background-position .35s ease}
+#vrBtn:hover{filter:saturate(1.06)}
+#vrBtn:active{filter:saturate(.96) brightness(.98)}
+.splash-content{transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
+#vrBtn:hover .splash-content{transform:translateY(-3px);border-color:#fff}
+.start-pill{will-change:transform,filter;transition:transform .18s cubic-bezier(.2,.8,.2,1),filter .18s ease,box-shadow .18s ease}
+.start-pill:active{transform:translateY(4px) scale(.99)}
+#vrExit{display:none;align-items:center;justify-content:center;min-height:44px;padding:11px 18px;border:1px solid #ffffff65;border-radius:14px;background:linear-gradient(145deg,#f5f8ff,#cbd9eb);box-shadow:0 8px 24px #06132466,inset 0 1px 0 #fff;color:#17283c;font:900 14px/1 system-ui,Arial,sans-serif;letter-spacing:.08em;text-shadow:0 1px #fff;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
+#vrExit:hover{transform:translateY(-2px);filter:brightness(1.04);box-shadow:0 11px 26px #06132477,inset 0 1px 0 #fff}
+#vrExit:active{transform:translateY(1px);box-shadow:0 4px 12px #06132455}
+#vrExit:focus-visible{outline:3px solid #55dfff;outline-offset:3px}
+#vrStatus.vr-status{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;z-index:30;max-width:min(92vw,720px);width:max-content;padding:12px 20px;border:1px solid #91eaffaa;border-radius:16px;background:linear-gradient(145deg,#203b59f2,#0b192bf2);box-shadow:0 12px 32px #07132288,inset 0 1px 0 #ffffff35;color:#fff;text-align:center;font:900 clamp(13px,2vw,16px)/1.35 system-ui,Arial,sans-serif;letter-spacing:.035em;text-wrap:balance;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;transform:translate(-50%,-10px) scale(.98);transition:opacity .2s ease,transform .2s cubic-bezier(.2,.8,.2,1)}
+#vrStatus.vr-status.is-visible{opacity:1;transform:translate(-50%,0) scale(1)}
+#vrStatus.vr-status.is-hiding{opacity:0;transform:translate(-50%,-8px) scale(.98);pointer-events:none}
+@media(max-width:560px){#vrStatus.vr-status{max-width:94vw;padding:10px 14px}}
+@media(prefers-reduced-motion:reduce){#vrBtn,.splash-content,.start-pill,#vrExit,#vrStatus.vr-status{transition:none!important}#vrBtn:hover .splash-content{transform:none}}
 </style></head><body><button id="vrBtn" aria-label="Start BTD VR and enter immersive virtual reality">
   <div class="splash-sky" aria-hidden="true"><div class="sun"></div><div class="cloud cloud-a"></div><div class="cloud cloud-b"></div><div class="cloud cloud-c"></div><div class="hill hill-left"></div><div class="hill hill-right"></div></div>
   <span class="balloon b1" aria-hidden="true"></span><span class="balloon b2" aria-hidden="true"></span><span class="balloon b3" aria-hidden="true"></span><span class="balloon b4" aria-hidden="true"></span><span class="balloon b5" aria-hidden="true"></span><span class="balloon b6" aria-hidden="true"></span>
@@ -134,9 +153,10 @@ function wristUpdate(){
  const grad=ctx.createLinearGradient(0,0,512,192);grad.addColorStop(0,'#172d49');grad.addColorStop(1,'#0b1728');
  ctx.fillStyle=grad;ctx.beginPath();ctx.roundRect(5,5,502,182,24);ctx.fill();
  ctx.strokeStyle='#58d9ff';ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(7,7,498,178,21);ctx.stroke();
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=4;
- ctx.font='bold 46px Arial';ctx.fillStyle='#ffd84b';ctx.fillText(sandboxMode?'CASH ∞':'CASH $'+cash,256,64);
- ctx.font='bold 36px Arial';ctx.fillStyle='#ff8585';ctx.fillText((sandboxMode?'LIVES ∞':'LIVES '+lives)+'  •  WAVE '+wave,256,133);
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='rgba(0,0,0,.48)';ctx.shadowBlur=5;
+ ctx.font='900 21px Arial';ctx.fillStyle='#8deaff';ctx.fillText('BTD-VR  •  GAME STATUS',256,29);
+ ctx.font='900 43px Arial';ctx.fillStyle='#ffe16a';ctx.fillText(sandboxMode?'CASH  ∞':'CASH  $'+cash,256,88);
+ ctx.font='900 29px Arial';ctx.fillStyle='#ffffff';ctx.fillText((sandboxMode?'LIVES  ∞':'LIVES  '+lives)+'     •     WAVE  '+wave,256,148);
  ctx.shadowBlur=0;wristTexture.needsUpdate=true;
 }
 let gameAudioContext=null,lastShotSfx=0;
@@ -160,7 +180,19 @@ function playSfx(event='shot',type='dart'){
   osc.start(now);osc.stop(now+(event==='shot'?.09:.20));
  }catch(_){}
 }
-function status(t){wristUpdate();const el=document.getElementById('vrStatus')||document.createElement('div');el.id='vrStatus';el.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:15;background:#17283ddd;color:white;padding:8px 12px;border-radius:10px;font:bold 15px system-ui';el.textContent=t;if(!el.parentNode)document.body.appendChild(el);setTimeout(()=>{if(el.textContent===t)el.remove();},2200);}
+let statusTimer=null,statusSequence=0;
+function status(t){
+ wristUpdate();
+ let el=document.getElementById('vrStatus');
+ if(!el){el=document.createElement('div');el.id='vrStatus';el.setAttribute('role','status');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
+ el.className='vr-status is-visible';el.textContent=String(t);
+ const sequence=++statusSequence;clearTimeout(statusTimer);
+ statusTimer=setTimeout(()=>{
+  if(sequence!==statusSequence)return;
+  el.classList.remove('is-visible');el.classList.add('is-hiding');
+  setTimeout(()=>{if(sequence===statusSequence&&el.parentNode)el.remove();},260);
+ },2600);
+}
 const MODEL_TEXTURE_CACHE=new Map();
 function modelTexture(kind,color){
  const key=kind+':'+color;if(MODEL_TEXTURE_CACHE.has(key))return MODEL_TEXTURE_CACHE.get(key);
@@ -202,11 +234,13 @@ function texturedMaterial(color,kind='fabric',options={}){
  return new THREE.MeshStandardMaterial({color:0xffffff,map:modelTexture(kind,color),roughness:kind==='metal'?.34:kind==='rubber'?.24:.78,...options});
 }
 function labelTex(t){
- const c=document.createElement('canvas');c.width=768;c.height=128;const x=c.getContext('2d');
- x.clearRect(0,0,c.width,c.height);x.fillStyle='#ffffff';let size=48;x.font='bold '+size+'px Arial';
- while(x.measureText(t).width>730&&size>20){size-=2;x.font='bold '+size+'px Arial';}
- x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(0,0,0,.38)';x.shadowBlur=2;x.fillText(t,384,64,730);
- const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
+ const c=document.createElement('canvas');c.width=1024;c.height=160;const x=c.getContext('2d');
+ x.clearRect(0,0,c.width,c.height);let size=58;x.font='900 '+size+'px Arial';
+ while(x.measureText(t).width>950&&size>22){size-=2;x.font='900 '+size+'px Arial';}
+ x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.strokeStyle='rgba(7,16,29,.96)';x.lineWidth=8;
+ x.shadowColor='rgba(0,0,0,.65)';x.shadowBlur=7;x.shadowOffsetY=3;
+ x.strokeText(t,512,80,950);x.fillStyle='#ffffff';x.fillText(t,512,80,950);
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true;return texture;
 }
 function roundedMenuGeometry(width,height,depth=.035,radius=.035){
  const hw=width/2,hh=height/2,r=Math.max(.002,Math.min(radius,hw,hh));
@@ -215,7 +249,7 @@ function roundedMenuGeometry(width,height,depth=.035,radius=.035){
  shape.lineTo(hw,hh-r);shape.quadraticCurveTo(hw,hh,hw-r,hh);
  shape.lineTo(-hw+r,hh);shape.quadraticCurveTo(-hw,hh,-hw,hh-r);
  shape.lineTo(-hw,-hh+r);shape.quadraticCurveTo(-hw,-hh,-hw+r,-hh);
- const geometry=new THREE.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:true,bevelSegments:4,bevelThickness:.006,bevelSize:.004,curveSegments:12});
+ const geometry=new THREE.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:true,bevelSegments:5,bevelThickness:.008,bevelSize:.005,curveSegments:16});
  geometry.translate(0,0,-depth/2);
  return geometry;
 }
@@ -232,11 +266,15 @@ function addHitTarget(group,width,height,x,y,z,action){
  hit.position.set(x,y,z);hit.renderOrder=1000;hit.userData.action=action;group.add(hit);handMenuHitTargets.add(hit);return hit;
 }
 function addButton(label,y,color,action,group=mainMenuGroup){
- const b=new THREE.Mesh(roundedMenuGeometry(.49,.078,.035,.034),new THREE.MeshStandardMaterial({color,roughness:.52,metalness:.10}));
+ const b=new THREE.Mesh(roundedMenuGeometry(.49,.078,.035,.034),new THREE.MeshStandardMaterial({color,roughness:.48,metalness:.12,emissive:new THREE.Color(color).multiplyScalar(.055),emissiveIntensity:.16}));
  b.position.set(0,y,.045);b.userData.action=action;group.add(b);
  const tx=new THREE.Mesh(new THREE.PlaneGeometry(.465,.064),new THREE.MeshBasicMaterial({map:labelTex(label),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
  tx.position.set(0,y,.071);tx.userData.action=action;group.add(tx);
  const hit=addHitTarget(group,.55,.105,0,y,.095,action);addMenuHover(hit,[b,tx]);return tx;
+}
+function addMenuCaption(group,text,width,height,x,y,z=.055){
+ const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map:labelTex(text),transparent:true,depthWrite:false,depthTest:false,side:THREE.DoubleSide}));
+ mesh.position.set(x,y,z);mesh.renderOrder=35;mesh.userData.isMenuCaption=true;group.add(mesh);return mesh;
 }
 function upgradeButton(group,label,y,color,action){
  const b=new THREE.Mesh(roundedMenuGeometry(.86,.15,.055,.065),new THREE.MeshStandardMaterial({color,roughness:.65}));
@@ -611,6 +649,8 @@ function evolveMonkeyAppearance(m,pathIndex,tier){
 }
 function applyTowerPathUpgrade(m,pathIndex){
  m.pathLevels=m.pathLevels||[0,0,0];const level=m.pathLevels[pathIndex];
+ const committedPath=m.pathLevels.findIndex((value,index)=>value>0&&index!==pathIndex);
+ if(committedPath!==-1){status('LOCKED — '+towerPathNames(m.type)[committedPath]+' is your chosen path');return;}
  if(level>=5){status('That path is fully upgraded');return;}
  const cost=towerPathCost(m,pathIndex,level);
  if(!sandboxMode&&cash<cost){status('Need $'+cost+' for '+towerPathNames(m.type)[pathIndex]);return;}
@@ -627,18 +667,22 @@ function showUpgradeMenu(m){
  bg.userData.handMenuBaseScale=bg.scale.clone();panel.add(bg);addMenuHover(null,[bg]);
  const title=new THREE.Mesh(new THREE.PlaneGeometry(1.12,.14),new THREE.MeshBasicMaterial({map:labelTex((m.type==='dart'&&m.spike?'SPIKE-A-PULT':m.type.toUpperCase())+'  •  UPGRADES'),transparent:true,depthWrite:false}));
  title.position.set(0,.59,.05);panel.add(title);
- const sub=new THREE.Mesh(new THREE.PlaneGeometry(1.08,.075),new THREE.MeshBasicMaterial({map:labelTex('3 PATHS  /  5 TIERS EACH'),transparent:true,depthWrite:false}));
- sub.position.set(0,.45,.05);panel.add(sub);
- const names=towerPathNames(m.type),ys=[.23,-.075,-.38];
+ const sub=new THREE.Mesh(new THREE.PlaneGeometry(1.08,.075),new THREE.MeshBasicMaterial({map:labelTex('ONE PATH ONLY  •  MAX TIER 5'),transparent:true,depthWrite:false,depthTest:false}));
+ sub.position.set(0,.45,.05);sub.renderOrder=35;panel.add(sub);
+ const names=towerPathNames(m.type),ys=[.23,-.075,-.38],committedPath=m.pathLevels.findIndex(value=>value>0);
  for(let pathIndex=0;pathIndex<3;pathIndex++){
   const level=m.pathLevels[pathIndex],next=level<5?level+1:5,cost=level<5?towerPathCost(m,pathIndex,level):0;
-  const text=level>=5?names[pathIndex]+'  •  MAX 5/5':names[pathIndex]+'  '+level+'/5  →  '+next+'/5   $'+cost;
-  const button=new THREE.Mesh(roundedMenuGeometry(1.04,.205,.045,.09),new THREE.MeshStandardMaterial({color:TOWER_PATH_COLORS[pathIndex],roughness:.48,metalness:.16}));
+  const locked=committedPath!==-1&&committedPath!==pathIndex;
+  const text=locked?names[pathIndex]+'  •  LOCKED':level>=5?names[pathIndex]+'  •  MAX 5/5':names[pathIndex]+'  '+level+'/5  →  '+next+'/5   $'+cost;
+  const buttonColor=locked?0x394657:TOWER_PATH_COLORS[pathIndex];
+  const button=new THREE.Mesh(roundedMenuGeometry(1.04,.205,.045,.09),new THREE.MeshStandardMaterial({color:buttonColor,roughness:.42,metalness:.18,emissive:new THREE.Color(buttonColor).multiplyScalar(locked?.01:.045),emissiveIntensity:.18}));
   button.position.set(0,ys[pathIndex],.07);panel.add(button);
-  const label=new THREE.Mesh(new THREE.PlaneGeometry(.99,.17),new THREE.MeshBasicMaterial({map:labelTex(text),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
-  label.position.set(0,ys[pathIndex],.096);panel.add(label);
+  const label=new THREE.Mesh(new THREE.PlaneGeometry(.99,.17),new THREE.MeshBasicMaterial({map:labelTex(text),transparent:true,depthWrite:false,depthTest:false,side:THREE.DoubleSide}));
+  label.position.set(0,ys[pathIndex],.096);label.renderOrder=35;panel.add(label);
   const hit=new THREE.Mesh(new THREE.PlaneGeometry(1.10,.225),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
-  hit.position.set(0,ys[pathIndex],.122);hit.renderOrder=1000;hit.userData.action=()=>applyTowerPathUpgrade(m,pathIndex);panel.add(hit);addMenuHover(hit,[button,label]);
+  hit.position.set(0,ys[pathIndex],.122);hit.renderOrder=1000;
+  hit.userData.action=locked?()=>status('LOCKED — '+names[committedPath]+' is this monkey’s selected path'):()=>applyTowerPathUpgrade(m,pathIndex);
+  panel.add(hit);addMenuHover(hit,[button,label]);
   if(level>=5){button.material.color.setHex(0x44566a);hit.userData.action=()=>status(names[pathIndex]+' is MAXED');}
  }
  const close=new THREE.Mesh(roundedMenuGeometry(.90,.12,.035,.055),new THREE.MeshStandardMaterial({color:0x58677d,roughness:.62}));
@@ -767,12 +811,13 @@ function scrollTowerMenu(amount){
  showHandMenuPage(monkeyMenuGroup);
 }
 function compactTowerLabel(text){
- const c=document.createElement('canvas');c.width=768;c.height=128;
+ const c=document.createElement('canvas');c.width=1024;c.height=160;
  const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
- x.fillStyle='white';let size=32;x.font='bold '+size+'px Arial';
- while(x.measureText(text).width>720&&size>18){size-=1;x.font='bold '+size+'px Arial';}
- x.textAlign='center';x.textBaseline='middle';x.shadowColor='rgba(0,0,0,.38)';x.shadowBlur=2;x.fillText(text,384,64,720);
- const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
+ let size=46;x.font='900 '+size+'px Arial';
+ while(x.measureText(text).width>950&&size>20){size-=1;x.font='900 '+size+'px Arial';}
+ x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.strokeStyle='rgba(7,16,29,.96)';x.lineWidth=7;
+ x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=6;x.shadowOffsetY=3;x.strokeText(text,512,80,950);x.fillStyle='#ffffff';x.fillText(text,512,80,950);
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true;return texture;
 }
 function setTowerMenuRow(row,tower){
  row.group.visible=!!tower;
@@ -813,8 +858,9 @@ function buildPlaceableMonkeyMenu(){
  towerMenuThumb=null;
  const bg=new THREE.Mesh(roundedMenuGeometry(.78,.99,.045,.085),new THREE.MeshStandardMaterial({color:0x14243a,roughness:.68}));
  monkeyMenuGroup.add(bg);
- const title=new THREE.Mesh(new THREE.PlaneGeometry(.60,.09),new THREE.MeshBasicMaterial({map:labelTex('MONKEY SHOP'),transparent:true,depthWrite:false}));
- title.position.set(-.02,.425,.04);monkeyMenuGroup.add(title);
+ const title=new THREE.Mesh(new THREE.PlaneGeometry(.60,.09),new THREE.MeshBasicMaterial({map:labelTex('MONKEY SHOP'),transparent:true,depthWrite:false,depthTest:false}));
+ title.position.set(-.02,.425,.04);title.renderOrder=35;monkeyMenuGroup.add(title);
+ addMenuCaption(monkeyMenuGroup,'TRIGGER TO BUY  •  STICK TO SCROLL',.66,.045,-.02,.35,.05);
  [.285,.16,.035,-.09,-.215].forEach(y=>addTowerMenuRow(y));
  const rail=new THREE.Mesh(new THREE.CapsuleGeometry(.009,.60,4,10),new THREE.MeshBasicMaterial({color:0x71849a}));
  rail.position.set(.335,-.005,.045);monkeyMenuGroup.add(rail);
@@ -971,7 +1017,8 @@ function addMapMenuButton(label,y,color,action){
 function buildMapMenu(){
  while(mapMenuGroup.children.length)mapMenuGroup.remove(mapMenuGroup.children[0]);
  const bg=new THREE.Mesh(roundedMenuGeometry(.78,.99,.045,.085),new THREE.MeshStandardMaterial({color:0x101f35,roughness:.66}));mapMenuGroup.add(bg);
- const title=new THREE.Mesh(new THREE.PlaneGeometry(.64,.09),new THREE.MeshBasicMaterial({map:labelTex('SELECT YOUR MAP'),transparent:true,depthWrite:false}));title.position.set(-.02,.425,.04);mapMenuGroup.add(title);
+ const title=new THREE.Mesh(new THREE.PlaneGeometry(.64,.09),new THREE.MeshBasicMaterial({map:labelTex('SELECT YOUR MAP'),transparent:true,depthWrite:false,depthTest:false}));title.position.set(-.02,.425,.04);title.renderOrder=35;mapMenuGroup.add(title);
+ addMenuCaption(mapMenuGroup,'CHOOSE A BATTLEFIELD',.60,.045,-.02,.35,.05);
  MAPS.forEach((map,i)=>addMapMenuButton((i===selectedMapIndex?'✓ ':'')+map.name,.265-i*.14,[0x308a55,0xb27a3f,0x478fb2,0x9b4a43][i],()=>{if(selectMap(i))showMainMonkeyMenu();}));
  addMapMenuButton('BACK',-.365,0x555f70,()=>showMainMonkeyMenu());
  mapMenuGroup.visible=false;
@@ -987,7 +1034,8 @@ function init(){
  wristCanvas=document.createElement('canvas');wristCanvas.width=512;wristCanvas.height=192;wristCtx=wristCanvas.getContext('2d');wristTexture=new THREE.CanvasTexture(wristCanvas);
  menuGroup=new THREE.Group();menuGroup.position.set(.12,.07,-.23);menuGroup.rotation.x=-.22;
  mainMenuGroup=new THREE.Group();menuGroup.add(mainMenuGroup);
- const mainBg=new THREE.Mesh(roundedMenuGeometry(.60,.68,.04,.075),new THREE.MeshStandardMaterial({color:0x101f35,roughness:.62,metalness:.10}));mainMenuGroup.add(mainBg);
+ const mainBg=new THREE.Mesh(roundedMenuGeometry(.60,.68,.04,.075),new THREE.MeshStandardMaterial({color:0x101f35,roughness:.55,metalness:.14,emissive:0x071221,emissiveIntensity:.18}));mainMenuGroup.add(mainBg);
+ addMenuCaption(mainMenuGroup,'POINT  •  TRIGGER  •  GRIP TO MOVE',.54,.034,0,-.30,.055);
  wristMesh=new THREE.Mesh(new THREE.PlaneGeometry(.48,.13),new THREE.MeshBasicMaterial({map:wristTexture}));wristMesh.position.set(0,.31,.055);menuGroup.add(wristMesh);
  addButton('MONKEY SHOP',.21,0x2866c7,showPlaceableMonkeyMenu,mainMenuGroup);
  mapButtonLabel=addButton('MAP: MEADOW',.105,0x317f9c,showMapMenu,mainMenuGroup);
