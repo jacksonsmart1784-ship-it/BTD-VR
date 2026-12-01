@@ -635,6 +635,8 @@ function evolveMonkeyAppearance(m,pathIndex,tier){
  // individual Tier 5 transformation when the selected path reaches its final tier.
  addPathUpgradeVisual(m,pathIndex,tier);
  if(tier===5)addUniqueTierFiveForm(m,pathIndex);
+ // Keep every newly generated mesh selectable as part of its owning monkey.
+ m.model.traverse(o=>{if(o.isMesh)o.userData.monkey=m;});
  const total=(m.pathLevels||[0,0,0]).reduce((a,b)=>a+b,0);
  if(m.body){
   m.body.userData.baseEvolutionScale=m.body.userData.baseEvolutionScale||m.body.scale.clone();
