@@ -365,7 +365,7 @@ function addPathUpgradeVisual(m,pathIndex,tier){
  const bright=new THREE.MeshStandardMaterial({color:new THREE.Color(color).lerp(new THREE.Color(0xffffff),.48),metalness:.35,roughness:.28,emissive:color,emissiveIntensity:.16});
  const kit=new THREE.Group();kit.name='physical-upgrade-path-'+pathIndex+'-tier-'+tier;
  const add=(geometry,material,x,y,z,sx=1,sy=1,sz=1,parent=kit)=>{
-  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);queueMonkeyEvolutionPart(m,mesh,.42);return mesh;
  };
  const pair=(geometry,material,x,y,z,sx,sy,sz,rotate=0)=>{
   for(const side of [-1,1]){const part=add(geometry,material,side*x,y,z,sx,sy,sz);part.rotation.z=side*rotate;}
@@ -620,31 +620,19 @@ function evolveMonkeyAppearance(m,pathIndex,tier){
  if(!m||!m.model)return;
  m._evolutionPartIndex=0;
  m.evolutionGear=m.evolutionGear||[[],[],[]];
- const g=m.model,fur=new THREE.MeshStandardMaterial({color:0x87502b,roughness:.92}),fabric=new THREE.MeshStandardMaterial({color:0x344c63,roughness:.78}),leather=new THREE.MeshStandardMaterial({color:0x4b3428,roughness:.8}),metal=new THREE.MeshStandardMaterial({color:0x697985,metalness:.55,roughness:.32}),gold=new THREE.MeshStandardMaterial({color:0xc69a45,metalness:.42,roughness:.34});
- const add=(geo,mat,pos,scale,rot=0)=>{const q=new THREE.Mesh(geo,mat);q.position.set(...pos);q.scale.set(...scale);q.rotation.z=rot;q.castShadow=true;q.receiveShadow=true;g.add(q);m.evolutionGear[pathIndex].push(q);queueMonkeyEvolutionPart(m,q,.42);return q;};
- // Each tier permanently builds on the previous silhouette; path gear is modeled as clothing/armor/tool parts.
- if(pathIndex===0){
-  if(tier===1){add(monkeyUpgradeBox(.34,.22,.12),fabric,[0,.50,-.17],[1,1,1]);add(new THREE.CapsuleGeometry(.09,.14,4,8),leather,[0,.64,.15],[1.1,.9,.65]);}
-  if(tier===2){add(new THREE.CapsuleGeometry(.13,.22,4,8),leather,[-.24,.69,.02],[.8,1,.75]);add(new THREE.CapsuleGeometry(.13,.22,4,8),leather,[.24,.69,.02],[.8,1,.75]);add(monkeyUpgradeBox(.30,.12,.23),fabric,[0,.30,-.20],[1,1,1]);}
-  if(tier===3){add(new THREE.SphereGeometry(.24,16,12),metal,[0,.91,-.02],[1.05,.65,1]);add(monkeyUpgradeBox(.34,.10,.22),gold,[0,1.03,.02],[1,1,1]);}
-  if(tier===4){add(monkeyUpgradeBox(.30,.26,.20),leather,[0,.50,-.30],[1,1,1]);add(new THREE.CylinderGeometry(.035,.045,.48,10),metal,[.30,.68,.18],[1,1,1],Math.PI/2);}
-  if(tier===5){add(new THREE.ConeGeometry(.24,.32,8),gold,[0,1.13,0],[1,1,1]);add(monkeyUpgradeBox(.42,.24,.22),metal,[0,.48,-.30],[1,1,1]);}
- }else if(pathIndex===1){
-  if(tier===1){add(monkeyUpgradeBox(.34,.28,.18),fabric,[0,.50,-.23],[1,1,1]);add(monkeyUpgradeBox(.12,.22,.12),metal,[0,.77,.20],[1,1,1]);}
-  if(tier===2){add(new THREE.CapsuleGeometry(.07,.20,4,8),metal,[-.26,.65,.08],[1,1,1]);add(new THREE.CapsuleGeometry(.07,.20,4,8),metal,[.26,.65,.08],[1,1,1]);add(monkeyUpgradeBox(.36,.10,.22),gold,[0,.31,-.23],[1,1,1]);}
-  if(tier===3){add(monkeyUpgradeBox(.32,.34,.18),metal,[0,.56,-.25],[1,1,1]);add(new THREE.CylinderGeometry(.04,.07,.38,10),gold,[.28,.62,.10],[1,1,1],Math.PI/2);}
-  if(tier===4){add(monkeyUpgradeBox(.42,.34,.25),fabric,[0,.53,-.30],[1.15,1.1,1]);add(new THREE.SphereGeometry(.15,12,10),gold,[0,1.12,-.06],[1,1,1]);}
-  if(tier===5){add(monkeyUpgradeBox(.48,.42,.28),metal,[0,.52,-.30],[1.15,1.1,1]);add(new THREE.ConeGeometry(.23,.28,8),gold,[0,1.18,0],[1,1,1]);}
- }else{
-  if(tier===1){add(monkeyUpgradeBox(.22,.22,.18),gold,[0,.51,.23],[1,1,1]);add(new THREE.CapsuleGeometry(.06,.18,4,8),fabric,[.28,.65,.08],[1,1,1]);}
-  if(tier===2){add(monkeyUpgradeBox(.38,.24,.20),leather,[0,.48,-.27],[1,1,1]);add(monkeyUpgradeBox(.18,.28,.18),metal,[0,.73,-.27],[1,1,1]);}
-  if(tier===3){add(new THREE.CapsuleGeometry(.11,.28,4,8),gold,[.32,.66,.08],[1,1,1]);add(monkeyUpgradeBox(.32,.20,.22),fabric,[0,.45,-.31],[1,1,1]);}
-  if(tier===4){add(monkeyUpgradeBox(.42,.34,.24),metal,[0,.52,-.31],[1.15,1.1,1]);add(new THREE.ConeGeometry(.16,.24,8),gold,[0,1.15,.04],[1,1,1]);}
-  if(tier===5){add(monkeyUpgradeBox(.48,.42,.30),gold,[0,.52,-.32],[1.15,1.12,1]);add(new THREE.CapsuleGeometry(.12,.30,4,8),metal,[.32,.69,.10],[1,1,1]);}
- }
+ // Use the dedicated physical path kit for every tier, then apply this tower's
+ // individual Tier 5 transformation when the selected path reaches its final tier.
+ addPathUpgradeVisual(m,pathIndex,tier);
  if(tier===5)addUniqueTierFiveForm(m,pathIndex);
- // Gradual body/posture evolution (no cosmetic ring/glow layers).
- const total=(m.pathLevels||[0,0,0]).reduce((a,b)=>a+b,0);m.body.userData.baseEvolutionScale=m.body.userData.baseEvolutionScale||m.body.scale.clone();m.head.userData.baseEvolutionScale=m.head.userData.baseEvolutionScale||m.head.scale.clone();m.body.scale.copy(m.body.userData.baseEvolutionScale).multiplyScalar(1+Math.min(.28,total*.018));m.head.scale.copy(m.head.userData.baseEvolutionScale).multiplyScalar(1+Math.min(.12,total*.008));
+ const total=(m.pathLevels||[0,0,0]).reduce((a,b)=>a+b,0);
+ if(m.body){
+  m.body.userData.baseEvolutionScale=m.body.userData.baseEvolutionScale||m.body.scale.clone();
+  m.body.scale.copy(m.body.userData.baseEvolutionScale).multiplyScalar(1+Math.min(.28,total*.018));
+ }
+ if(m.head){
+  m.head.userData.baseEvolutionScale=m.head.userData.baseEvolutionScale||m.head.scale.clone();
+  m.head.scale.copy(m.head.userData.baseEvolutionScale).multiplyScalar(1+Math.min(.12,total*.008));
+ }
  m.model.userData.evolutionTier=total;
 }
 function applyTowerPathUpgrade(m,pathIndex){
