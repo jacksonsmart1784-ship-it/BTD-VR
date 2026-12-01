@@ -318,6 +318,7 @@ function addCatapult(m){
  const wheel=new THREE.Mesh(new THREE.TorusGeometry(.10,.018,8,20),metal);wheel.rotation.y=Math.PI/2;winch.add(wheel);
  for(let i=0;i<4;i++){const grip=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.09,7),woodLight);grip.rotation.z=i*Math.PI/2;grip.position.set(0,Math.cos(i*Math.PI/2)*.1,Math.sin(i*Math.PI/2)*.1);winch.add(grip);}
  m.catapult=cat;m.catapultArm=arm;m.catapultCup=spoon;m.catapultWinch=winch;
+ m.model.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});
 }
 function addProjectileTrail(projectile,color=0xffffff){
  if(projectile.userData.trail)return;
@@ -365,7 +366,7 @@ function addPathUpgradeVisual(m,pathIndex,tier){
  const bright=new THREE.MeshStandardMaterial({color:new THREE.Color(color).lerp(new THREE.Color(0xffffff),.48),metalness:.35,roughness:.28,emissive:color,emissiveIntensity:.16});
  const kit=new THREE.Group();kit.name='physical-upgrade-path-'+pathIndex+'-tier-'+tier;
  const add=(geometry,material,x,y,z,sx=1,sy=1,sz=1,parent=kit)=>{
-  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);queueMonkeyEvolutionPart(m,mesh,.42);return mesh;
+  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.monkey=m;parent.add(mesh);queueMonkeyEvolutionPart(m,mesh,.42);return mesh;
  };
  const pair=(geometry,material,x,y,z,sx,sy,sz,rotate=0)=>{
   for(const side of [-1,1]){const part=add(geometry,material,side*x,y,z,sx,sy,sz);part.rotation.z=side*rotate;}
@@ -394,7 +395,7 @@ function addPathUpgradeVisual(m,pathIndex,tier){
    if(tier===4)pair(new THREE.BoxGeometry(.06,.25,.20),bright,.18,.22,.42,1,1,1,0);
    if(tier===5){planePart(new THREE.BoxGeometry(.92,.035,.19),primary,0,.34,.36);pair(new THREE.ConeGeometry(.06,.20,8),bright,.18,.24,.52,1,1,1,Math.PI/2);}
   }
-  plane.add(kit);
+  plane.add(kit);kit.traverse(o=>{if(o.isMesh)o.userData.monkey=m;});
   m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(kit);
   return;
  }
@@ -458,12 +459,21 @@ function addPathUpgradeVisual(m,pathIndex,tier){
    pair(new THREE.ConeGeometry(.075,.22,8),bright,.46,.87,-.27,1,1,1,.9);
   }
  }
- m.model.add(kit);m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(kit);
+ m.model.add(kit);kit.traverse(o=>{if(o.isMesh)o.userData.monkey=m;});m.upgradeVisuals=m.upgradeVisuals||[];m.upgradeVisuals.push(kit);
 }
 function addAceWingman(m,index){
  if(!m.plane||!m.model)return;
- const wingman=m.plane.clone(true);wingman.scale.setScalar(.64);
- let propeller=null;wingman.traverse(o=>{if(o.name==='acePropeller')propeller=o;});wingman.userData.propeller=propeller;
+ // Three.js clones userData through JSON serialization. Temporarily remove the
+ // circular owner reference, clone the aircraft, then restore and re-tag both.
+ const tagged=[];
+ m.plane.traverse(o=>{if(o.userData&&o.userData.monkey===m){tagged.push(o);delete o.userData.monkey;}});
+ let wingman;
+ try{wingman=m.plane.clone(true);}
+ finally{tagged.forEach(o=>{o.userData.monkey=m;});}
+ wingman.scale.setScalar(.64);
+ let propeller=null;
+ wingman.traverse(o=>{if(o.isMesh)o.userData.monkey=m;if(o.name==='acePropeller')propeller=o;});
+ wingman.userData.propeller=propeller;
  m.model.add(wingman);m.wingmen=m.wingmen||[];m.wingmen.push({model:wingman,phase:index*Math.PI*2/3});
 }
 function applyPathEffect(m,pathIndex,tier){
@@ -517,6 +527,7 @@ function rebuildEngineerSentries(m){
   const base=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.12,12),new THREE.MeshStandardMaterial({color:0x4e5458,metalness:.35,roughness:.45}));base.position.set(x,.22,-.23);m.turretGroup.add(base);
   const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.28,10),new THREE.MeshStandardMaterial({color:0xb6c1c8,metalness:.45,roughness:.3}));barrel.rotation.x=Math.PI/2;barrel.position.set(x,.31,-.32);m.turretGroup.add(barrel);
  }
+ m.turretGroup.traverse(o=>{if(o.isMesh){o.userData.monkey=m;o.castShadow=true;o.receiveShadow=true;}});
 }
 function monkeyUpgradeBox(width,height,depth,radius=Math.min(width,height)*.36){
  const r=Math.max(.006,Math.min(radius,width*.46,height*.46,depth*.46));
@@ -558,7 +569,7 @@ function addUniqueTierFiveForm(m,pathIndex){
  const g=m.model,gear=m.tierFiveFormGear||(m.tierFiveFormGear=[]);
  const mat=(color,metalness=.18,roughness=.62)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
  const brown=mat(0x754426),dark=mat(0x252c35,.48,.38),gold=mat(0xd7a641,.42,.35),steel=mat(0x8497a8,.58,.3),accent=mat(0x7b3dbb,.22,.4),ice=mat(0x9cecff,.25,.25);
- const add=(geo,material,pos,scale=[1,1,1],rot=[0,0,0])=>{const o=new THREE.Mesh(geo,material);o.position.set(...pos);o.scale.set(...scale);o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;g.add(o);gear.push(o);queueMonkeyEvolutionPart(m,o,.48);return o;};
+ const add=(geo,material,pos,scale=[1,1,1],rot=[0,0,0])=>{const o=new THREE.Mesh(geo,material);o.position.set(...pos);o.scale.set(...scale);o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;o.userData.monkey=m;g.add(o);gear.push(o);queueMonkeyEvolutionPart(m,o,.48);return o;};
  const pair=(geo,material,x,y,z,scale=[1,1,1])=>[-1,1].forEach(side=>add(geo,material,[side*x,y,z],scale,[0,0,side*.12]));
  // Unique silhouette piece(s) for each tower type, with path-dependent design variations.
  switch(m.type){
